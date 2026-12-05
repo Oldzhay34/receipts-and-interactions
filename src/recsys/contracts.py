@@ -1055,3 +1055,87 @@ KNN_PROTOTYPE_OUTPUT_SCHEMA: Mapping[str, Schema] = {
     "confusion_matrices": KNN_CONFUSION_SCHEMA,
     "example_recommendations": KNN_EXAMPLE_RECOMMENDATIONS_SCHEMA,
 }
+
+
+# --------------------------------------------------------------------------- P2 modeling
+# Tables of the `modeling` stage (recsys.evaluation.tuning). Trial tables hold validation scores
+# only; the test set appears only in the single final-test version.
+
+_TRIAL_SPEC_COLUMNS: dict[str, Column] = {
+    "trial_id": Column("str", nullable=False),
+    "phase": Column("str", nullable=False, allowed=frozenset({"dev", "full"})),
+    "distance": Column(
+        "str",
+        nullable=False,
+        allowed=frozenset({"jaccard", "cosine", "tfidf_cosine", "weighted_combined"}),
+    ),
+    "encoding": Column("str", nullable=False, allowed=frozenset({"binary", "tfidf"})),
+    "ingredient_metric": Column("str", nullable=False, allowed=frozenset({"jaccard", "cosine"})),
+    "numeric_weight": Column("float", min=0.0, max=1.0),
+    "minutes_mode": Column("str", allowed=frozenset({"numeric", "bin"})),
+    "imbalance": Column(
+        "str", nullable=False, allowed=frozenset({"none", "random_under", "random_over"})
+    ),
+    "k": Column("int", nullable=False, min=1),
+    "weighting": Column("str", nullable=False),
+    "n_reference": Column("int", nullable=False, min=1),
+    "split": Column("str", nullable=False, allowed=frozenset({"val"})),
+    "n_recipes": Column("int", nullable=False, min=1),
+}
+
+MODELING_CLASSIFICATION_TRIALS_SCHEMA = Schema(
+    "modeling_classification_trials",
+    {
+        **_TRIAL_SPEC_COLUMNS,
+        "accuracy": Column("float", nullable=False, min=0.0, max=1.0),
+        "balanced_accuracy": Column("float", nullable=False, min=0.0, max=1.0),
+        "macro_f1": Column("float", nullable=False, min=0.0, max=1.0),
+    },
+    unique_together=(("trial_id", "phase", "k", "weighting"),),
+    min_rows=1,
+)
+
+MODELING_REGRESSION_TRIALS_SCHEMA = Schema(
+    "modeling_regression_trials",
+    {
+        **_TRIAL_SPEC_COLUMNS,
+        "mae": Column("float", nullable=False, min=0.0),
+        "rmse": Column("float", nullable=False, min=0.0),
+    },
+    unique_together=(("trial_id", "phase", "k", "weighting"),),
+    min_rows=1,
+)
+
+_TEST_ONLY = frozenset({"test"})
+
+MODELING_TEST_CLASSIFICATION_SCHEMA = KNN_CLASSIFICATION_METRICS_SCHEMA.derive(
+    "modeling_test_classification",
+    add={"split": Column("str", nullable=False, allowed=_TEST_ONLY)},
+)
+MODELING_TEST_REGRESSION_SCHEMA = KNN_REGRESSION_METRICS_SCHEMA.derive(
+    "modeling_test_regression",
+    add={"split": Column("str", nullable=False, allowed=_TEST_ONLY)},
+)
+
+#: object name -> schema, per kind of `modeling` version (pass as ``schemas=``).
+MODELING_TRIAL_SCHEMA: Mapping[str, Schema] = {
+    "classification": MODELING_CLASSIFICATION_TRIALS_SCHEMA,
+    "regression": MODELING_REGRESSION_TRIALS_SCHEMA,
+}
+MODELING_SELECTION_SCHEMA: Mapping[str, Schema] = {
+    "classification_trials": MODELING_CLASSIFICATION_TRIALS_SCHEMA,
+    "regression_trials": MODELING_REGRESSION_TRIALS_SCHEMA,
+    "comparison_classification": KNN_CLASSIFICATION_METRICS_SCHEMA,
+    "comparison_regression": KNN_REGRESSION_METRICS_SCHEMA,
+}
+MODELING_TEST_SCHEMA: Mapping[str, Schema] = {
+    "test_classification": MODELING_TEST_CLASSIFICATION_SCHEMA,
+    "test_regression": MODELING_TEST_REGRESSION_SCHEMA,
+    "test_confusion": KNN_CONFUSION_SCHEMA,
+}
+#: every `modeling` table (union of the three above).
+MODELING_OUTPUT_SCHEMA: Mapping[str, Schema] = {
+    **MODELING_TRIAL_SCHEMA,
+    **MODELING_SELECTION_SCHEMA,
+    **MODELING_TEST_SCHEMA,
+}

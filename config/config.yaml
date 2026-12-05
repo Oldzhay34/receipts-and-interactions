@@ -254,3 +254,43 @@ knn_prototype:
     - {id: q1, ingredients: [chicken, garlic, lemon]}
     - {id: q2, ingredients: [flour, sugar, butter, eggs]}
     - {id: q3, ingredients: [tomatoes, basil, mozzarella, olive oil], filters: {minutes_bin: quick}}
+
+# kNN modeling (P2): grid search on the VALIDATION set (recsys.evaluation.tuning). Every trial
+# (distance features x imbalance) is one `modeling` version; k and the weighting are scored from
+# one cached neighbour search. Phase `dev` = whole grid on splits/dev_recipes; phase `full` = the
+# `refine_top` best dev configurations (classification and regression) plus `reference` on the
+# full train / validation sets. The choice is made on `full`; the test set is scored once.
+modeling:
+  k_values: [1, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50]
+  distances: [jaccard, cosine, tfidf_cosine, weighted_combined]
+  weightings: [uniform, distance, inverse_class_frequency, distance_inverse_class_frequency]
+  regression_weightings: [uniform, distance]
+  imbalance: [none, random_under, random_over]   # TRAIN reference set only
+  combined:                       # weighted_combined = (1 - w) * ingredient + w * numeric
+    ingredient_metric: jaccard
+    numeric_weights: [0.1, 0.2, 0.3]
+    minutes_modes: [numeric, bin] # scaled log-minutes vs one-hot minutes_bin
+    numeric_features: [n_steps, n_ingredients, calories]   # scaled 1.9 columns (+ minutes)
+  refine_top: 3
+  reference: {distance: jaccard, imbalance: none}          # 1.10 prototype configuration
+  distance_eps: 1.0e-6
+  batch_size: 256
+
+# Default configuration of KNNRecipeRecommender (P2 item 6). Filled from the P2 selection
+# (outputs/modeling, object `recommender_config`) after the full-data run; until then the 1.10
+# prototype values. Queries have no numeric features, so only the ingredient part is used.
+recommender:
+  source: knn_prototype           # replaced by modeling/<version> of the selection
+  metric: jaccard
+  encoding: binary
+  rating_neighbors: 10
+  rating_weights: distance
+  classifier:
+    distance: jaccard
+    encoding: binary
+    ingredient_metric: jaccard
+    numeric_weight: null
+    minutes_mode: null
+    imbalance: none
+    n_neighbors: 15
+    weighting: distance
