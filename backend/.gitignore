@@ -1,0 +1,5 @@
+# Local development databases (SQLite)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
