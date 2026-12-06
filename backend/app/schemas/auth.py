@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.entities import NAME_MAX
 
@@ -41,6 +41,12 @@ class UserResponse(BaseModel):
     email: EmailStr
     display_name: str
     created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def _as_utc(cls, value: datetime) -> datetime:
+        """SQLite drops the time zone of stored UTC values; PostgreSQL keeps it. Same output."""
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 class RegisterResponse(BaseModel):

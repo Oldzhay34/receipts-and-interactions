@@ -49,6 +49,18 @@ def test_delete_me_cascades_and_spares_other_users(
     register(client, email="a@example.com")
 
 
+def test_deleted_account_tokens_never_open_a_new_account(client: TestClient) -> None:
+    """The newest account is deleted and a new one registers: it must get a NEW id, otherwise
+    the deleted account's (still unexpired) tokens would authenticate as the new user."""
+    old = register(client, email="old@example.com")
+    assert client.delete("/me", headers=bearer(old["tokens"]["access_token"])).status_code == 204
+    new = register(client, email="new@example.com")
+    assert new["user"]["id"] != old["user"]["id"]
+    assert client.get("/me", headers=bearer(old["tokens"]["access_token"])).status_code == 401
+    old_refresh = {"refresh_token": old["tokens"]["refresh_token"]}
+    assert client.post("/auth/refresh", json=old_refresh).status_code == 401
+
+
 def test_delete_me_requires_authentication(client: TestClient) -> None:
     assert client.delete("/me").status_code == 401
 

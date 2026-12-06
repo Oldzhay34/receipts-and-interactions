@@ -36,7 +36,6 @@ class Settings(DatabaseSettings):
     refresh_token_days: int = Field(default=7, gt=0)
     login_max_attempts: int = Field(default=5, gt=0)
     login_window_seconds: int = Field(default=300, gt=0)
-    password_min_length: int = Field(default=8, ge=8)
 
 
 @lru_cache

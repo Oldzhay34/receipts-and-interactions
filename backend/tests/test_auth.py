@@ -75,6 +75,34 @@ def test_wrong_password_and_unknown_email_look_the_same(client: TestClient) -> N
     assert a.headers["WWW-Authenticate"] == "Bearer"
 
 
+def test_unknown_email_costs_one_password_verification(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No timing oracle: an unknown email still runs one (dummy) argon2 verification."""
+    register(client)
+    calls: list[str] = []
+    real = PasswordHasher.verify
+
+    def spy(self: PasswordHasher, password_hash: str, password: str) -> bool:
+        calls.append(password_hash)
+        return real(self, password_hash, password)
+
+    monkeypatch.setattr(PasswordHasher, "verify", spy)
+    client.post("/auth/login", json={"email": "who@example.com", "password": "nope-nope"})
+    client.post("/auth/login", json={"email": "ada@example.com", "password": "nope-nope"})
+    assert len(calls) == 2 and all(h.startswith("$argon2id$") for h in calls)
+
+
+def test_created_at_is_timezone_aware(client: TestClient) -> None:
+    created = register(client)["user"]["created_at"]
+    assert datetime.fromisoformat(created).utcoffset() == timedelta(0)
+    me = client.post(
+        "/auth/login", json={"email": "ada@example.com", "password": "correct-horse-1"}
+    )
+    body = client.get("/me", headers=bearer(me.json()["access_token"])).json()
+    assert datetime.fromisoformat(body["created_at"]).utcoffset() == timedelta(0)
+
+
 def test_login_rate_limit_blocks_then_recovers(client: TestClient, clock: FakeClock) -> None:
     register(client)
     bad = {"email": "ada@example.com", "password": "wrong-pass"}

@@ -39,7 +39,11 @@ def test_upgrade_matches_models_and_downgrade_removes_all(tmp_path: Path) -> Non
             "favorites": [("user_id", "recipe_id")],
         }
         with engine.connect() as conn:
+            users_sql = conn.exec_driver_sql(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+            ).scalar_one()
             diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+        assert "AUTOINCREMENT" in users_sql  # deleted users' ids are never handed out again
         assert diff == []
         command.downgrade(cfg, "base")
         assert set(inspect(engine).get_table_names()) <= {"alembic_version"}

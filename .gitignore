@@ -17,6 +17,7 @@ reports/decisions/
 # Secrets
 .env
 .env.*
+!.env.example
 
 # Model / pickled artefacts
 *.joblib

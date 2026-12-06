@@ -37,7 +37,11 @@ def _user_fk() -> ForeignKey:
 
 
 class User(Base):
+    """Ids are never reused (SQLite AUTOINCREMENT; PostgreSQL identities never repeat): tokens
+    carry the user id, so a deleted account's tokens must never match a later account."""
+
     __tablename__ = "users"
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     email: Mapped[str] = mapped_column(String(EMAIL_MAX), unique=True, nullable=False)

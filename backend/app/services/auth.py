@@ -67,6 +67,8 @@ class AuthService:
         key = f"{client}|{email}"
         self.limiter.check(key)
         user = self.uow.users.get_by_email(email)
+        if user is None:
+            self.hasher.verify_dummy(password)  # same cost as a wrong password
         if user is None or not self.hasher.verify(user.password_hash, password):
             self.limiter.record_failure(key)
             logger.info("login failed")
