@@ -748,13 +748,13 @@ def plot_metric_comparison(cls_cmp: pd.DataFrame, reg_cmp: pd.DataFrame) -> Figu
 
 
 def previous_test_runs(store: Any) -> list[str]:
-    """``modeling`` versions that already hold a test-set evaluation."""
+    """``modeling`` versions that record a test-set evaluation (started or finished)."""
     found = []
     for v in store.versions(STAGE):
         path = store.stage_dir(STAGE) / v / "manifest.json"
         if path.is_file():
             params = json.loads(path.read_text(encoding="utf-8")).get("params", {})
-            if params.get("kind") == "final_test":
+            if params.get("kind") in ("final_test", "final_test_started"):
                 found.append(v)
     return found
 
@@ -790,8 +790,11 @@ def final_test_evaluation(
     Args:
         allow_test: Must be ``True`` (explicit opt-in); otherwise the call is refused.
 
+    Before anything is scored, a ``final_test_started`` version is written, so a crash or a
+    failed save afterwards still counts as "test set used" (the results follow as ``final_test``).
+
     Raises:
-        TestSetAccessError: ``allow_test`` is not set, or a ``modeling`` version already holds a
+        TestSetAccessError: ``allow_test`` is not set, or a ``modeling`` version already records a
             test evaluation (the test set is used once).
     """
     if not allow_test:
@@ -808,9 +811,20 @@ def final_test_evaluation(
     if len(leak):
         raise ValueError(f"{len(leak)} test recipes also appear in train / val")
 
+    started = datetime.now(UTC).isoformat(timespec="seconds")
+    marker = store.save(
+        STAGE,
+        {"test_log": {"event": "test set evaluation started", "started_utc": started}},
+        inputs=inputs,
+        params={"kind": "final_test_started", "started_utc": started, "allow_test": True},
+    )
     models = build_models(selection, data, factory, mcfg, random_state)
     rows = test["row"].to_numpy()
-    started = datetime.now(UTC).isoformat(timespec="seconds")
+    # data check of the 1.10 guard: the evaluated recipes must be exactly test recipes
+    guard = {
+        "recipe_ids": test["recipe_id"].to_numpy(),
+        "held_out": M.HeldOutRecipes.from_targets(targets_test),
+    }
     with _test_guard_unlocked("P2 final evaluation of the selected kNN models"):
         y_pred = models["classifier"].predict(models["classifier_matrix"][rows])
         y_true = test["rating_class"].to_numpy()
@@ -819,7 +833,7 @@ def final_test_evaluation(
                 {
                     "model": "tuned_classifier",
                     **M.evaluate_classification(
-                        y_true, y_pred, data.labels, split="test", allow_test=True
+                        y_true, y_pred, data.labels, split="test", allow_test=True, **guard
                     ),
                 }
             ]
@@ -834,6 +848,7 @@ def final_test_evaluation(
                         r_pred,
                         split="test",
                         allow_test=True,
+                        **guard,
                     ),
                 }
             ]
@@ -848,6 +863,7 @@ def final_test_evaluation(
         "started_utc": started,
         "allow_test": True,
         "n_test_recipes": int(len(test)),
+        "marker_version": marker.version,
         "selection": dict(selection),
     }
     logger.warning(
@@ -864,7 +880,7 @@ def final_test_evaluation(
     return store.save(
         STAGE,
         objects,
-        inputs=inputs,
+        inputs=[*inputs, marker],
         params={"kind": "final_test", "test_evaluation": log},
         schemas={k: v for k, v in schemas.items() if k in objects},
     )

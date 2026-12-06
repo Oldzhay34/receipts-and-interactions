@@ -381,7 +381,27 @@ def test_final_test_runs_once_and_relocks_the_guard(store: ArtifactStore) -> Non
     assert saved.manifest["params"]["kind"] == "final_test"
     assert saved.manifest["params"]["test_evaluation"]["n_test_recipes"] == len(targets_test)
     assert set(saved["test_classification"]["split"]) == {"test"}
-    assert T.previous_test_runs(store) == [saved.version]
+    marker = saved.manifest["params"]["test_evaluation"]["marker_version"]
+    assert store.load("modeling", marker).manifest["params"]["kind"] == "final_test_started"
+    assert T.previous_test_runs(store) == [marker, saved.version]
+    with pytest.raises(M.TestSetAccessError, match="already evaluated"):
+        T.final_test_evaluation(*args, allow_test=True)
+
+
+def test_a_crashed_test_run_still_counts_as_used(
+    store: ArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data, targets_test, factory, *_, sel, _ = _run_all(store)
+    args = (store, data, targets_test, sel, factory, MCFG, 42, [], MODELING_OUTPUT_SCHEMA)
+
+    def boom(*a: object, **k: object) -> None:
+        raise RuntimeError("crash after the test set was opened")
+
+    monkeypatch.setattr(T, "build_models", boom)
+    with pytest.raises(RuntimeError):
+        T.final_test_evaluation(*args, allow_test=True)
+    monkeypatch.undo()
+    assert len(T.previous_test_runs(store)) == 1  # the started marker
     with pytest.raises(M.TestSetAccessError, match="already evaluated"):
         T.final_test_evaluation(*args, allow_test=True)
 
@@ -435,8 +455,8 @@ def test_notebook_runs_on_sample(cfg: Config) -> None:
     n_trials = 3 * 2 + 2 * 2  # 3 ingredient distances + 2 minutes modes, x 2 imbalance
     kinds = [store.load("modeling", v).manifest["params"]["kind"] for v in versions]
     assert kinds.count("trial") >= n_trials + 1
-    assert kinds[-2:] == ["selection", "final_test"]
-    sel = store.load("modeling", versions[-2])
+    assert kinds[-3:] == ["selection", "final_test_started", "final_test"]
+    sel = store.load("modeling", versions[-3])
     for name in ("classification_trials", "regression_trials", "comparison_classification"):
         assert sel.manifest["files"][name]["schema"] == MODELING_OUTPUT_SCHEMA[name].name
     assert sel.manifest["files"]["fig_k_curve"]["kind"] == "figure"
