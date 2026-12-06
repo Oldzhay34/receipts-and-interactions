@@ -254,3 +254,26 @@ knn_prototype:
     - {id: q1, ingredients: [chicken, garlic, lemon]}
     - {id: q2, ingredients: [flour, sugar, butter, eggs]}
     - {id: q3, ingredients: [tomatoes, basil, mozzarella, olive oil], filters: {minutes_bin: quick}}
+
+# Score and personalisation (P3). Untuned starting values: see reports/decisions/P3.md and
+# NEXT.md §P3 (KARAR BEKLİYOR) before treating them as final.
+personalization:
+  score:                          # recsys.ranking.score
+    alpha: 0.7                    # score = alpha * ingredient similarity + (1 - alpha) * rating_01
+    bayes_m: 5                    # Bayesian average (n * mean + m * C) / (n + m); C = train mean
+    rating_min: 1                 # rating_01 = (rating - rating_min) / (rating_max - rating_min)
+    rating_max: 5
+    candidate_pool: 100           # inner (ingredient kNN) results that are re-ranked
+  profile:                        # recsys.personalization.profile
+    rating_weights: {4: 1.0, 5: 2.0}   # rating -> weight in the profile; other ratings ignored
+    tag_min_count: 10             # tag vocabulary: used by >= this many catalogue recipes ...
+    tag_max_df: 0.5               # ... and by at most this share of them
+  recommender:                    # recsys.personalization.recommender
+    beta: 0.3                     # (1 - beta) * score + beta * profile similarity
+    gamma: 0.2                    # cold start: (1 - gamma) * score + gamma * popularity
+    tag_weight: 0.3               # profile similarity = (1 - w) * cos(ingredients) + w * cos(tags)
+  evaluation:                     # recsys.personalization.evaluation (temporal user split)
+    ks: [5, 10, 20]
+    relevant_min_rating: 4        # a held-out interaction is relevant if its rating >= this
+    query_size: 3                 # query = this many ingredients of the held-out recipe
+    max_users: 3000               # evaluated users per split (random, seeded); null = all
