@@ -1,0 +1,76 @@
+"""Small repository interfaces. Services depend on these, never on SQLAlchemy (Dependency
+Inversion); the SQLAlchemy classes in :mod:`app.repositories.sqlalchemy` implement them."""
+
+from __future__ import annotations
+
+from types import TracebackType
+from typing import Protocol, Self
+
+from app.models import Favorite, Rating, User, UserProfile
+
+
+class UserRepository(Protocol):
+    def add(self, user: User) -> User:
+        """Stage a new user; its id is assigned at the next flush / commit."""
+        ...
+
+    def get(self, user_id: int) -> User | None: ...
+
+    def get_by_email(self, email: str) -> User | None: ...
+
+    def delete(self, user: User) -> None: ...
+
+
+class RatingRepository(Protocol):
+    def add(self, rating: Rating) -> Rating: ...
+
+    def list_for_user(self, user_id: int) -> list[Rating]: ...
+
+    def delete_for_user(self, user_id: int) -> int:
+        """Delete every rating of the user; returns the number of rows."""
+        ...
+
+
+class FavoriteRepository(Protocol):
+    def add(self, favorite: Favorite) -> Favorite: ...
+
+    def list_for_user(self, user_id: int) -> list[Favorite]: ...
+
+    def delete_for_user(self, user_id: int) -> int: ...
+
+
+class ProfileRepository(Protocol):
+    def get(self, user_id: int) -> UserProfile | None: ...
+
+    def upsert(self, profile: UserProfile) -> UserProfile: ...
+
+    def delete_for_user(self, user_id: int) -> int: ...
+
+
+class UnitOfWork(Protocol):
+    """One database transaction. Writes become visible only through :meth:`commit`; leaving the
+    ``with`` block without a commit (or with an exception) rolls everything back.
+
+    Unique-constraint violations surface as :class:`app.core.errors.ConflictError` from
+    :meth:`flush` or :meth:`commit`.
+    """
+
+    users: UserRepository
+    ratings: RatingRepository
+    favorites: FavoriteRepository
+    profiles: ProfileRepository
+
+    def __enter__(self) -> Self: ...
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None: ...
+
+    def flush(self) -> None: ...
+
+    def commit(self) -> None: ...
+
+    def rollback(self) -> None: ...
