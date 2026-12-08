@@ -45,6 +45,10 @@ class RecommendationItem(BaseModel):
     minutes_bin: str | None
     matched_ingredients: list[str]
     missing_ingredients: list[str]
+    user_rating: int | None = Field(
+        description="The signed-in user's own rating of this recipe (1-5); null if not rated "
+        "or no token. Rated recipes stay in the list (the client shows a badge)."
+    )
 
 
 class RecommendResponse(BaseModel):

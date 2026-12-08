@@ -4,7 +4,8 @@
 Unit of Work and committed together; if the profile update fails, nothing is committed and the
 Unit of Work rolls the rating back (atomicity). Repeating a request changes nothing (idempotent
 upsert): the same rating again is a no-op; a changed rating first removes the old one from the
-profile, then adds the new one.
+profile, then adds the new one. Concurrent ratings of one user are serialised by a lock on the
+user's row (isolation), so no rating is lost from the profile.
 """
 
 from __future__ import annotations
@@ -98,6 +99,10 @@ class RatingService:
             raise InvalidInputError(f"rating must be between {RATING_MIN} and {RATING_MAX}")
         if recipe_id not in self.catalog:
             raise NotFoundError(f"recipe {recipe_id} not found")
+        # Serialise the user's rating requests: without the lock two concurrent requests both
+        # read the same profile and the later commit drops the other's rating from it.
+        if not self.uow.users.lock(user_id):
+            raise NotFoundError(f"user {user_id} not found")
         existing = self.uow.ratings.get(user_id, recipe_id)
         if existing is not None and existing.rating == rating:
             return RatingOutcome(self._rated(existing), created=False, changed=False)

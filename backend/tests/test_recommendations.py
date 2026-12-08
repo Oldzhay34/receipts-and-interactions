@@ -23,7 +23,28 @@ ITEM_FIELDS = {
     "minutes_bin",
     "matched_ingredients",
     "missing_ingredients",
+    "user_rating",
 }
+
+
+def test_rated_recipes_stay_and_carry_the_users_rating(reco_client: TestClient) -> None:
+    tokens = register(reco_client)["tokens"]
+    h = bearer(tokens["access_token"])
+    query = {"ingredients": ["chicken", "garlic", "lemon"], "k": 8}
+    assert all(
+        i["user_rating"] is None
+        for i in _recommend(reco_client, h, **query).json()["recommendations"]
+    )
+    for recipe_id, rating in ((101, 5), (103, 2)):
+        reco_client.post("/ratings", json={"recipe_id": recipe_id, "rating": rating}, headers=h)
+    items = {
+        i["recipe_id"]: i for i in _recommend(reco_client, h, **query).json()["recommendations"]
+    }
+    assert items[101]["user_rating"] == 5  # rated recipes are not removed
+    assert items[103]["user_rating"] == 2
+    assert all(i["user_rating"] is None for rid, i in items.items() if rid not in (101, 103))
+    anon = _recommend(reco_client, **query).json()["recommendations"]
+    assert all(i["user_rating"] is None for i in anon)  # never another user's rating
 
 
 def _recommend(client: TestClient, headers: dict | None = None, **body: Any) -> Any:

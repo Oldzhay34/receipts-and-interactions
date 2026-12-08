@@ -52,6 +52,7 @@ def recommend(
                 minutes_bin=r.minutes_bin,
                 matched_ingredients=list(r.matched_ingredients),
                 missing_ingredients=list(r.missing_ingredients),
+                user_rating=r.user_rating,
             )
             for r in outcome.recommendations
         ],

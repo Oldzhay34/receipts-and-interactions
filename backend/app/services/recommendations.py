@@ -34,6 +34,7 @@ class RecommendedRecipe:
     minutes_bin: str | None
     matched_ingredients: tuple[str, ...]
     missing_ingredients: tuple[str, ...]
+    user_rating: int | None = None  # the signed-in user's own rating of the recipe, if any
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,7 @@ class RecommendationService:
         self.provider = provider
         self.uow = uow
 
-    def _item(self, rec: Recommendation) -> RecommendedRecipe:
+    def _item(self, rec: Recommendation, user_rating: int | None = None) -> RecommendedRecipe:
         info = self.provider.catalog.get(int(rec.recipe_id))
         similarity = _optional(rec, "similarity")
         if similarity is None and rec.distance is not None:
@@ -76,6 +77,7 @@ class RecommendationService:
             minutes_bin=None if minutes_bin is None else str(minutes_bin),
             matched_ingredients=tuple(rec.matched_ingredients),
             missing_ingredients=tuple(rec.missing_ingredients),
+            user_rating=user_rating,
         )
 
     def recommend(
@@ -87,6 +89,9 @@ class RecommendationService:
     ) -> RecommendationOutcome:
         """Top-``k`` recipes for the ingredients; personalised when ``user_id`` is given.
 
+        Recipes the user already rated stay in the list; each result carries the user's own
+        rating (``user_rating``, None if not rated or anonymous) so the client can mark it.
+
         Raises:
             InvalidInputError: ``k`` < 1 or an unknown ``minutes_bin``.
         """
@@ -96,15 +101,17 @@ class RecommendationService:
         if minutes_bin is not None and minutes_bin not in bins:
             raise InvalidInputError(f"unknown minutes_bin {minutes_bin!r}; use one of {list(bins)}")
         profiles: dict[int, TasteProfile] = {}
+        own: dict[int, int] = {}
         mode: Mode = "not_personalized"
         if user_id is not None:
             profile = load_profile(self.uow, self.provider.profile_updater, user_id)
             profiles[user_id] = profile
             mode = "cold_start" if profile.is_empty else "personalized"
+            own = {r.recipe_id: r.rating for r in self.uow.ratings.list_for_user(user_id)}
         filters = {"minutes_bin": minutes_bin} if minutes_bin is not None else None
         recs = self.provider.recommender(profiles).recommend(list(ingredients), k, user_id, filters)
         return RecommendationOutcome(
-            recommendations=[self._item(r) for r in recs],
+            recommendations=[self._item(r, own.get(int(r.recipe_id))) for r in recs],
             unknown_ingredients=self.provider.vocabulary.unknown(list(ingredients)),
             mode=mode,
         )

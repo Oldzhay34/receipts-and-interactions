@@ -18,6 +18,11 @@ class UserRepository(Protocol):
 
     def get_by_email(self, email: str) -> User | None: ...
 
+    def lock(self, user_id: int) -> bool:
+        """Take the user's write lock until the transaction ends (concurrent requests of the
+        same user wait here). False if the user does not exist."""
+        ...
+
     def delete(self, user: User) -> None: ...
 
 

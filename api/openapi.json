@@ -628,6 +628,18 @@
             ],
             "description": "Ingredient similarity to the query, 0-1.",
             "title": "Similarity"
+          },
+          "user_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The signed-in user's own rating of this recipe (1-5); null if not rated or no token. Rated recipes stay in the list (the client shows a badge).",
+            "title": "User Rating"
           }
         },
         "required": [
@@ -640,7 +652,8 @@
           "minutes",
           "minutes_bin",
           "matched_ingredients",
-          "missing_ingredients"
+          "missing_ingredients",
+          "user_rating"
         ],
         "title": "RecommendationItem",
         "type": "object"

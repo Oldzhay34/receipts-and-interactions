@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import TracebackType
 from typing import Self
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -36,6 +36,13 @@ class SqlUserRepository:
 
     def get_by_email(self, email: str) -> User | None:
         return self._s.scalars(select(User).where(User.email == email)).one_or_none()
+
+    def lock(self, user_id: int) -> bool:
+        # A no-op UPDATE is a write: PostgreSQL locks the row, SQLite takes the database write
+        # lock. Both are held until commit / rollback, and reads made after it see what the
+        # previous holder committed (unlike SELECT, which SQLite runs before the transaction).
+        q = update(User).where(User.id == user_id).values(id=User.id)
+        return self._s.execute(q).rowcount == 1
 
     def delete(self, user: User) -> None:
         self._s.delete(user)

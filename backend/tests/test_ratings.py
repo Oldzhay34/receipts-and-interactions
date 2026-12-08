@@ -103,6 +103,9 @@ class FailingUpdater:
     def empty(self, user_id: int) -> TasteProfile:
         return self.inner.empty(user_id)
 
+    def weight(self, rating: Any) -> float:
+        return self.inner.weight(rating)
+
     def update(self, profile: TasteProfile, new_rating: Mapping[str, Any]) -> TasteProfile:
         raise RuntimeError("injected profile update failure")
 
