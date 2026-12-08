@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/glass_style.dart';
@@ -40,9 +40,13 @@ class GlassChip extends StatelessWidget {
     final pillContent = Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Padding(
-          padding: EdgeInsets.only(left: 14, right: remove == null ? 14 : 0),
-          child: text,
+        // Flexible: at large text scales the label wraps instead of pushing
+        // the delete button out of the chip.
+        Flexible(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14, right: remove == null ? 14 : 0),
+            child: text,
+          ),
         ),
         if (remove != null)
           Semantics(

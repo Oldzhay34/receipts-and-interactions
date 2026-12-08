@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_recsys/core/widgets/glass/glass.dart';
 
@@ -52,7 +52,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.byType(GlassButton)),
-        containsSemantics(
+        isSemantics(
           label: 'Sign in',
           isButton: true,
           isEnabled: true,

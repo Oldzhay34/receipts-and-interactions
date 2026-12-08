@@ -1,8 +1,8 @@
 // App-level flows with a fake repository: the router guard, sign-in,
 // sign-out and in-app account deletion (constitution 8.5).
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_recsys/app/app.dart';

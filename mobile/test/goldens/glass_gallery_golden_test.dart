@@ -6,7 +6,7 @@
 // rendered with the test font and depend on the platform that produced them;
 // regenerate on the machine that runs the tests.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';

@@ -22,6 +22,10 @@ class GlassBackground extends StatelessWidget {
               colors: style.backgroundGradient,
             ),
           );
-    return DecoratedBox(decoration: decoration, child: child);
+    // Fill the available space: a Scaffold body is loosely constrained, so a
+    // short or scrollable child would otherwise leave the rest uncovered.
+    return SizedBox.expand(
+      child: DecoratedBox(decoration: decoration, child: child),
+    );
   }
 }

@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/glass/glass.dart';
 
@@ -9,12 +9,13 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    // Semantics has no const constructor since Flutter 3.47.
+    return Scaffold(
       body: GlassBackground(
         child: Center(
           child: Semantics(
             label: 'Loading',
-            child: CupertinoActivityIndicator(radius: 14),
+            child: const CupertinoActivityIndicator(radius: 14),
           ),
         ),
       ),
