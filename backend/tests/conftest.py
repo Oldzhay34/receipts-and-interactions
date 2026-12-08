@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from app.core.config import Settings
@@ -34,6 +35,7 @@ def settings(tmp_path: Path) -> Settings:
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
         login_max_attempts=3,
         login_window_seconds=60,
+        recsys_data_root=None,  # never load real artefacts from a local .env in tests
     )
 
 
@@ -83,3 +85,28 @@ def register(
 
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(scope="session")
+def provider() -> Any:
+    from tests.ml_fixtures import make_provider
+
+    return make_provider()
+
+
+@pytest.fixture()
+def reco_client(
+    settings: Settings, session_factory: sessionmaker[Session], clock: FakeClock, provider: Any
+) -> Iterator[TestClient]:
+    """App with the tiny real recommender (tests/ml_fixtures.py)."""
+    limiter = SlidingWindowRateLimiter(
+        settings.login_max_attempts, settings.login_window_seconds, clock=clock
+    )
+    app = create_app(
+        settings,
+        uow_factory=lambda: SqlAlchemyUnitOfWork(session_factory),
+        limiter=limiter,
+        provider=provider,
+    )
+    with TestClient(app) as c:
+        yield c
