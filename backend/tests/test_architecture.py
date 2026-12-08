@@ -34,3 +34,11 @@ def test_services_depend_on_interfaces_only() -> None:
             if m.startswith(("sqlalchemy", "app.repositories.sqlalchemy", "fastapi", "app.api"))
         }
         assert not bad, (f.name, bad)
+
+
+def test_only_the_app_factory_knows_the_concrete_recommender() -> None:
+    """Routers and services see the RecommenderProvider interface, never app.ml."""
+    for folder in ("api", "services"):
+        for f in (APP / folder).glob("*.py"):
+            bad = {m for m in _imports(f) if m.startswith("app.ml")}
+            assert not bad, (folder, f.name, bad)

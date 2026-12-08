@@ -43,3 +43,15 @@ class ConstraintViolationError(DomainError):
     """A non-unique database constraint failed (check / foreign key): invalid data."""
 
     status_code = 422
+
+
+class InvalidInputError(DomainError):
+    """The request is well-formed but a value cannot be used (e.g. an unknown filter value)."""
+
+    status_code = 422
+
+
+class ServiceUnavailableError(DomainError):
+    """A required component (the recommender artefacts) is not loaded."""
+
+    status_code = 503

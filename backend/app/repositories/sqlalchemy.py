@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import TracebackType
 from typing import Self
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -49,9 +49,27 @@ class SqlRatingRepository:
         self._s.add(rating)
         return rating
 
+    def get(self, user_id: int, recipe_id: int) -> Rating | None:
+        q = select(Rating).where(Rating.user_id == user_id, Rating.recipe_id == recipe_id)
+        return self._s.scalars(q).one_or_none()
+
     def list_for_user(self, user_id: int) -> list[Rating]:
         q = select(Rating).where(Rating.user_id == user_id).order_by(Rating.recipe_id)
         return list(self._s.scalars(q))
+
+    def page_for_user(self, user_id: int, offset: int, limit: int) -> list[Rating]:
+        q = (
+            select(Rating)
+            .where(Rating.user_id == user_id)
+            .order_by(Rating.created_at.desc(), Rating.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(self._s.scalars(q))
+
+    def count_for_user(self, user_id: int) -> int:
+        q = select(func.count()).select_from(Rating).where(Rating.user_id == user_id)
+        return int(self._s.scalar(q) or 0)
 
     def delete_for_user(self, user_id: int) -> int:
         return self._s.execute(delete(Rating).where(Rating.user_id == user_id)).rowcount
@@ -65,9 +83,31 @@ class SqlFavoriteRepository:
         self._s.add(favorite)
         return favorite
 
+    def get(self, user_id: int, recipe_id: int) -> Favorite | None:
+        q = select(Favorite).where(Favorite.user_id == user_id, Favorite.recipe_id == recipe_id)
+        return self._s.scalars(q).one_or_none()
+
+    def delete(self, user_id: int, recipe_id: int) -> int:
+        q = delete(Favorite).where(Favorite.user_id == user_id, Favorite.recipe_id == recipe_id)
+        return self._s.execute(q).rowcount
+
     def list_for_user(self, user_id: int) -> list[Favorite]:
         q = select(Favorite).where(Favorite.user_id == user_id).order_by(Favorite.recipe_id)
         return list(self._s.scalars(q))
+
+    def page_for_user(self, user_id: int, offset: int, limit: int) -> list[Favorite]:
+        q = (
+            select(Favorite)
+            .where(Favorite.user_id == user_id)
+            .order_by(Favorite.created_at.desc(), Favorite.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(self._s.scalars(q))
+
+    def count_for_user(self, user_id: int) -> int:
+        q = select(func.count()).select_from(Favorite).where(Favorite.user_id == user_id)
+        return int(self._s.scalar(q) or 0)
 
     def delete_for_user(self, user_id: int) -> int:
         return self._s.execute(delete(Favorite).where(Favorite.user_id == user_id)).rowcount

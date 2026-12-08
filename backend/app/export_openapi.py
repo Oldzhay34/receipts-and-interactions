@@ -24,7 +24,9 @@ def _no_database() -> UnitOfWork:
 
 def openapi_document() -> dict[str, Any]:
     """The OpenAPI document. Building it needs no database and no real secret."""
-    settings = Settings(jwt_secret="x" * 32, database_url="sqlite://")  # schema only, never served
+    settings = Settings(
+        jwt_secret="x" * 32, database_url="sqlite://", recsys_data_root=None
+    )  # schema only, never served
     return create_app(settings, uow_factory=_no_database).openapi()
 
 

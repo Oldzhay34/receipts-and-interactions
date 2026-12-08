@@ -1,0 +1,80 @@
+"""POST /recommend, GET /recipes/{recipe_id}, GET /ingredients/suggest."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Path, Query
+
+from app.api.deps import OptionalUser, RecommendationServiceDep
+from app.schemas.auth import ErrorResponse
+from app.schemas.recommendations import (
+    INGREDIENT_MAX_LENGTH,
+    SUGGEST_DEFAULT,
+    SUGGEST_MAX,
+    IngredientSuggestions,
+    RecipeDetail,
+    RecommendationItem,
+    RecommendRequest,
+    RecommendResponse,
+)
+
+router = APIRouter(tags=["recommendations"])
+
+_UNAVAILABLE = {503: {"model": ErrorResponse, "description": "Recommender not loaded"}}
+
+
+@router.post(
+    "/recommend",
+    responses={
+        401: {"model": ErrorResponse, "description": "A token was sent but is invalid"},
+        **_UNAVAILABLE,
+    },
+)
+def recommend(
+    body: RecommendRequest, user: OptionalUser, service: RecommendationServiceDep
+) -> RecommendResponse:
+    """Recipes for the given ingredients. With a bearer token the results are personalised
+    (taste profile) or, for a user without high ratings yet, mixed with popularity."""
+    outcome = service.recommend(
+        body.cleaned_ingredients(), body.k, body.minutes_bin, None if user is None else user.id
+    )
+    return RecommendResponse(
+        recommendations=[
+            RecommendationItem(
+                recipe_id=r.recipe_id,
+                name=r.name,
+                score=r.score,
+                similarity=r.similarity,
+                predicted_rating=r.predicted_rating,
+                rating_is_estimated=r.rating_is_estimated,
+                minutes=r.minutes,
+                minutes_bin=r.minutes_bin,
+                matched_ingredients=list(r.matched_ingredients),
+                missing_ingredients=list(r.missing_ingredients),
+            )
+            for r in outcome.recommendations
+        ],
+        unknown_ingredients=outcome.unknown_ingredients,
+        mode=outcome.mode,
+    )
+
+
+@router.get(
+    "/recipes/{recipe_id}",
+    responses={404: {"model": ErrorResponse, "description": "Unknown recipe"}, **_UNAVAILABLE},
+)
+def read_recipe(
+    recipe_id: Annotated[int, Path(ge=0)], service: RecommendationServiceDep
+) -> RecipeDetail:
+    return RecipeDetail.of(service.recipe(recipe_id))
+
+
+@router.get("/ingredients/suggest", responses=_UNAVAILABLE)
+def suggest_ingredients(
+    q: Annotated[str, Query(min_length=1, max_length=INGREDIENT_MAX_LENGTH)],
+    service: RecommendationServiceDep,
+    limit: Annotated[int, Query(ge=1, le=SUGGEST_MAX)] = SUGGEST_DEFAULT,
+) -> IngredientSuggestions:
+    """Autocomplete from the model's ingredient vocabulary."""
+    return IngredientSuggestions(query=q, suggestions=service.suggest(q, limit))
