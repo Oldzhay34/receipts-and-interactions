@@ -1,4 +1,4 @@
-/// Input rules of the API contract (api/openapi.json 0.1.0):
+/// Input rules of the API contract (api/openapi.json 0.2.0):
 /// RegisterRequest.password 8..128, display_name 1..100, email format;
 /// LoginRequest.password 1..128.
 class AuthValidators {

@@ -127,7 +127,21 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
       }
       state = state.copyWith(submitting: false);
     } on AuthFailure catch (failure) {
-      state = state.copyWith(submitting: false, failure: failure.message);
+      // "Email already registered" belongs to the email field; everything
+      // else (wrong password, rate limit, network) goes above the button.
+      state = failure.kind == AuthFailureKind.emailTaken
+          ? state.copyWith(
+              submitting: false,
+              fieldErrors: <String, String>{
+                ...state.fieldErrors,
+                'email': failure.message,
+              },
+            )
+          : state.copyWith(submitting: false, failure: failure.message);
+    } on Object {
+      // e.g. secure storage failing while the tokens are saved: never leave
+      // the form locked in the submitting state.
+      state = state.copyWith(submitting: false, failure: 'Something went wrong. Please try again.');
     }
   }
 }

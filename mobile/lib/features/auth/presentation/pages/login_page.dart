@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/glass/glass.dart';
 import '../controllers/auth_form_controller.dart';
+import '../widgets/password_field.dart';
 import 'auth_page_scaffold.dart';
 
 class LoginPage extends ConsumerWidget {
@@ -27,17 +28,19 @@ class LoginPage extends ConsumerWidget {
                 icon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                autofillHints: const <String>[AutofillHints.email],
+                autofillHints: const <String>[
+                  AutofillHints.username,
+                  AutofillHints.email,
+                ],
+                autocorrect: false,
+                enableSuggestions: false,
+                enabled: !form.submitting,
                 errorText: form.fieldErrors['email'],
                 onChanged: controller.setEmail,
               ),
               const SizedBox(height: 12),
-              GlassTextField(
-                label: 'Password',
-                icon: Icons.lock_outline_rounded,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                autofillHints: const <String>[AutofillHints.password],
+              PasswordField(
+                enabled: !form.submitting,
                 errorText: form.fieldErrors['password'],
                 onChanged: controller.setPassword,
                 onSubmitted: (_) => controller.submit(),
@@ -58,7 +61,8 @@ class LoginPage extends ConsumerWidget {
           label: 'Create an account',
           variant: GlassButtonVariant.secondary,
           expand: true,
-          onPressed: () => context.push(AppRoutes.register),
+          onPressed:
+              form.submitting ? null : () => context.push(AppRoutes.register),
         ),
       ],
     );

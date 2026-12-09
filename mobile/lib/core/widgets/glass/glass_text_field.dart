@@ -18,6 +18,10 @@ class GlassTextField extends StatelessWidget {
     this.keyboardType,
     this.textInputAction,
     this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.suffix,
     this.onChanged,
     this.onSubmitted,
     this.enabled = true,
@@ -32,6 +36,16 @@ class GlassTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
+
+  /// Keyboard behaviour: names use [TextCapitalization.words]; emails and
+  /// passwords switch [autocorrect] and [enableSuggestions] off.
+  final TextCapitalization textCapitalization;
+  final bool autocorrect;
+  final bool enableSuggestions;
+
+  /// Trailing widget inside the field (e.g. the show / hide password button).
+  /// Must be a 44 pt target itself.
+  final Widget? suffix;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
@@ -62,12 +76,16 @@ class GlassTextField extends StatelessWidget {
                 keyboardType: keyboardType,
                 textInputAction: textInputAction,
                 autofillHints: autofillHints,
+                textCapitalization: textCapitalization,
+                autocorrect: autocorrect,
+                enableSuggestions: enableSuggestions,
                 onChanged: onChanged,
                 onSubmitted: onSubmitted,
                 decoration: InputDecoration(
                   labelText: label,
                   hintText: hint,
                   icon: icon == null ? null : Icon(icon, size: 20),
+                  suffixIcon: suffix,
                   border: InputBorder.none,
                   isDense: false,
                 ),
