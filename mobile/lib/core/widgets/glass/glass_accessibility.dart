@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Accessibility switches of the glass design system (constitution 8.4).
+/// Accessibility switches of the glass design system.
 class GlassAccessibility {
   const GlassAccessibility._();
 

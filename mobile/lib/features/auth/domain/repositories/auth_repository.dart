@@ -18,6 +18,6 @@ abstract interface class AuthRepository {
   Future<void> logout();
 
   /// Deletes the account and all its data on the server, then forgets the
-  /// session (constitution 8.5).
+  /// session.
   Future<void> deleteAccount();
 }
