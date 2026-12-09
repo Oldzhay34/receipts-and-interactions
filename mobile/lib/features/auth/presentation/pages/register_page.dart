@@ -6,6 +6,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/glass/glass.dart';
 import '../../domain/validators.dart';
 import '../controllers/auth_form_controller.dart';
+import '../widgets/password_field.dart';
 import 'auth_page_scaffold.dart';
 
 class RegisterPage extends ConsumerWidget {
@@ -26,8 +27,11 @@ class RegisterPage extends ConsumerWidget {
               GlassTextField(
                 label: 'Name',
                 icon: Icons.person_outline_rounded,
+                keyboardType: TextInputType.name,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 autofillHints: const <String>[AutofillHints.name],
+                enabled: !form.submitting,
                 errorText: form.fieldErrors['displayName'],
                 onChanged: controller.setDisplayName,
               ),
@@ -38,17 +42,17 @@ class RegisterPage extends ConsumerWidget {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const <String>[AutofillHints.email],
+                autocorrect: false,
+                enableSuggestions: false,
+                enabled: !form.submitting,
                 errorText: form.fieldErrors['email'],
                 onChanged: controller.setEmail,
               ),
               const SizedBox(height: 12),
-              GlassTextField(
-                label: 'Password',
+              PasswordField(
                 hint: 'At least ${AuthValidators.passwordMin} characters',
-                icon: Icons.lock_outline_rounded,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
                 autofillHints: const <String>[AutofillHints.newPassword],
+                enabled: !form.submitting,
                 errorText: form.fieldErrors['password'],
                 onChanged: controller.setPassword,
                 onSubmitted: (_) => controller.submit(),
@@ -69,9 +73,11 @@ class RegisterPage extends ConsumerWidget {
           label: 'I already have an account',
           variant: GlassButtonVariant.secondary,
           expand: true,
-          onPressed: () => context.canPop()
-              ? context.pop()
-              : context.go(AppRoutes.login),
+          onPressed: form.submitting
+              ? null
+              : () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.login),
         ),
       ],
     );

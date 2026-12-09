@@ -51,3 +51,15 @@ flutter test
 Golden images are rendered with the test font and depend on the machine that
 produced them; regenerate them (and review the diff) after an intended visual
 change.
+
+## Accounts and sign-in methods
+
+Sign-in is **email + password only** (`/auth/register`, `/auth/login`). Accounts
+can be deleted inside the app (Profile -> Delete account -> confirmation ->
+`DELETE /me`), which App Store review guideline 5.1.1(v) requires for apps that
+create accounts.
+
+If a third-party sign-in (Google, Facebook, ...) is ever added, **Sign in with
+Apple must be offered as well** (App Store review guideline 4.8), and the
+account deletion flow must then also revoke the Apple token. Until then, no
+Sign in with Apple capability is configured in the iOS project.
