@@ -114,4 +114,18 @@ void main() {
       expect(c.read(registerFormProvider).failure, 'No connection');
     });
   });
+
+  test('unexpected error on sign in: form is usable again', () async {
+    final repo = FakeAuthRepository()
+      ..loginError = StateError('secure storage unavailable');
+    final c = await authContainer(repo);
+    final form = c.read(loginFormProvider.notifier)
+      ..setEmail('ada@example.com')
+      ..setPassword('correct-horse');
+    await form.submit();
+    final s = c.read(loginFormProvider);
+    expect(s.submitting, isFalse);
+    expect(s.failure, 'Something went wrong. Please try again.');
+    expect(c.read(authControllerProvider).valueOrNull, isNull);
+  });
 }

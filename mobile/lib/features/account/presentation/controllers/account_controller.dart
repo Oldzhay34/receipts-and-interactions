@@ -54,6 +54,12 @@ class AccountController extends AutoDisposeNotifier<AccountState> {
       // state is not touched again.
     } on AuthFailure catch (failure) {
       state = AccountState(failure: failure.message);
+    } on Object {
+      // Anything else (e.g. the device's secure storage failing while the
+      // session is cleared) must not leave the page busy with locked buttons.
+      state = const AccountState(
+        failure: 'Something went wrong. Please try again.',
+      );
     }
   }
 }

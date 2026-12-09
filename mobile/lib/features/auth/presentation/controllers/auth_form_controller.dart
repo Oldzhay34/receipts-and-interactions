@@ -138,6 +138,10 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
               },
             )
           : state.copyWith(submitting: false, failure: failure.message);
+    } on Object {
+      // e.g. secure storage failing while the tokens are saved: never leave
+      // the form locked in the submitting state.
+      state = state.copyWith(submitting: false, failure: 'Something went wrong. Please try again.');
     }
   }
 }

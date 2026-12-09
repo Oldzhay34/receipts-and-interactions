@@ -85,4 +85,25 @@ void main() {
     expect(s.isBusy, isFalse);
     expect(c.read(authControllerProvider).valueOrNull, testUser);
   });
+
+  test('unexpected error while signing out: message shown, not stuck busy',
+      () async {
+    final repo = FakeAuthRepository(signedIn: testUser)
+      ..logoutError = StateError('secure storage unavailable');
+    final c = await authContainer(repo);
+    await c.read(authControllerProvider.future);
+    final sub = c.listen(accountControllerProvider, (_, __) {});
+    addTearDown(sub.close);
+
+    await c.read(accountControllerProvider.notifier).signOut();
+    final s = c.read(accountControllerProvider);
+    expect(s.isBusy, isFalse);
+    expect(s.failure, 'Something went wrong. Please try again.');
+    expect(c.read(authControllerProvider).valueOrNull, testUser);
+
+    // The buttons work again.
+    repo.logoutError = null;
+    await c.read(accountControllerProvider.notifier).signOut();
+    expect(c.read(authControllerProvider).valueOrNull, isNull);
+  });
 }

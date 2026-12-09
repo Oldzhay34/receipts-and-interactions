@@ -23,6 +23,12 @@ class FakeAuthRepository implements AuthRepository {
   /// Thrown by [deleteAccount] when set (the user stays signed in).
   AuthFailure? deleteError;
 
+  /// Thrown by [login] when set (any object, e.g. a storage error).
+  Object? loginError;
+
+  /// Thrown by [logout] when set (any object, e.g. a storage error).
+  Object? logoutError;
+
   /// Thrown by [register] when set.
   AuthFailure? registerError;
 
@@ -41,6 +47,7 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
   }) async {
     await loginGate;
+    if (loginError != null) throw loginError!;
     if (password != this.password) {
       throw const AuthFailure(
         AuthFailureKind.invalidCredentials,
@@ -64,6 +71,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> logout() async {
     logoutCalls++;
+    if (logoutError != null) throw logoutError!;
     _user = null;
   }
 
