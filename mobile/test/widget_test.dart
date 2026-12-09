@@ -1,5 +1,5 @@
 // App-level flows with a fake repository: the router guard, sign-in,
-// sign-out and in-app account deletion (constitution 8.5).
+// sign-out and in-app account deletion.
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';

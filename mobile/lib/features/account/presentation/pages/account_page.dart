@@ -8,7 +8,7 @@ import '../formatters.dart';
 import '../widgets/confirm_delete_dialog.dart';
 
 /// Profile tab: who is signed in, sign out, and in-app account deletion
-/// (constitution 8.5) after a confirmation. The page only shows state; the
+/// after a confirmation. The page only shows state; the
 /// actions run in [AccountController].
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});

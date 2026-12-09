@@ -9,7 +9,9 @@ import '../features/auth/presentation/controllers/auth_controller.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/auth/presentation/pages/splash_page.dart';
-import '../features/home/presentation/pages/home_page.dart';
+import '../features/recipe/presentation/pages/recipe_detail_page.dart';
+import '../features/recipe/recipe_routes.dart';
+import '../features/recommendation/presentation/pages/recommendation_page.dart';
 import 'app_shell.dart';
 
 /// `signedIn` of a session state: null while restoring.
@@ -31,14 +33,26 @@ final appRoutes = <RouteBase>[
     path: AppRoutes.register,
     builder: (context, state) => const RegisterPage(),
   ),
+  // Full screen above the tab bar; `extra` carries what the list already knows.
+  GoRoute(
+    path: RecipeRoutes.pattern,
+    builder: (context, state) => RecipeDetailPage(
+      recipeId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
+      args: state.extra is RecipeDetailArgs
+          ? state.extra! as RecipeDetailArgs
+          : null,
+    ),
+  ),
   ShellRoute(
     builder: (context, state, child) =>
         AppShell(location: state.matchedLocation, child: child),
     routes: <RouteBase>[
       GoRoute(
         path: AppRoutes.home,
-        pageBuilder: (context, state) =>
-            NoTransitionPage<void>(key: state.pageKey, child: const HomePage()),
+        pageBuilder: (context, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const RecommendationPage(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.profile,

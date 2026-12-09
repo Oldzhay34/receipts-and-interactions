@@ -26,7 +26,7 @@ final accountControllerProvider =
   AccountController.new,
 );
 
-/// Sign-out and in-app account deletion (constitution 8.5) on top of the
+/// Sign-out and in-app account deletion on top of the
 /// session in [AuthController]. One action at a time: a second tap while one
 /// is running is ignored.
 class AccountController extends AutoDisposeNotifier<AccountState> {

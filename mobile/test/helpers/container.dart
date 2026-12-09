@@ -6,14 +6,21 @@ import 'package:food_recsys/features/auth/auth_providers.dart';
 
 import 'fake_auth_repository.dart';
 
-/// A [ProviderContainer] whose auth repository is [repository]; the session
-/// is restored (or not) before it is returned.
-Future<ProviderContainer> authContainer(FakeAuthRepository repository) async {
-  final container = ProviderContainer(
-    overrides: [
+/// Overrides that put [repository] behind the auth providers (no secure
+/// storage, no network).
+List<Override> authOverrides(FakeAuthRepository repository) => <Override>[
       tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
       authRepositoryProvider.overrideWithValue(repository),
-    ],
+    ];
+
+/// A [ProviderContainer] whose auth repository is [repository], plus
+/// [overrides]; disposed when the test ends.
+Future<ProviderContainer> authContainer(
+  FakeAuthRepository repository, {
+  List<Override> overrides = const <Override>[],
+}) async {
+  final container = ProviderContainer(
+    overrides: <Override>[...authOverrides(repository), ...overrides],
   );
   addTearDown(container.dispose);
   return container;

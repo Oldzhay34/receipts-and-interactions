@@ -18,7 +18,7 @@ class TokenPair {
   @override
   int get hashCode => Object.hash(accessToken, refreshToken);
 
-  // Never print tokens (constitution 8.2).
+  // Never print tokens.
   @override
   String toString() => 'TokenPair(<redacted>)';
 }
