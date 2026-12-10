@@ -12,17 +12,31 @@ class AppShell extends StatelessWidget {
   final String location;
   final Widget child;
 
-  static const _tabs = <String>[AppRoutes.home, AppRoutes.profile];
+  static const _tabs = <String>[
+    AppRoutes.home,
+    AppRoutes.favorites,
+    AppRoutes.history,
+    AppRoutes.profile,
+  ];
   static const _items = <GlassNavItem>[
     GlassNavItem(
-      icon: Icons.restaurant_menu_outlined,
-      activeIcon: Icons.restaurant_menu,
-      label: 'Recipes',
+      icon: Icons.explore_outlined,
+      activeIcon: Icons.explore,
+      label: 'Discover',
+    ),
+    GlassNavItem(
+      icon: Icons.favorite_border_rounded,
+      activeIcon: Icons.favorite_rounded,
+      label: 'Favorites',
+    ),
+    GlassNavItem(
+      icon: Icons.history_rounded,
+      label: 'History',
     ),
     GlassNavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      label: 'Profile',
+      label: 'Account',
     ),
   ];
 
