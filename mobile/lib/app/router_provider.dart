@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/router/app_router.dart';
+import '../core/router/glass_page.dart';
 import '../features/account/presentation/pages/account_page.dart';
 import '../features/auth/domain/entities/app_user.dart';
 import '../features/auth/presentation/controllers/auth_controller.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/auth/presentation/pages/splash_page.dart';
+import '../features/favorites/presentation/pages/favorites_page.dart';
+import '../features/history/presentation/pages/history_page.dart';
 import '../features/recipe/presentation/pages/recipe_detail_page.dart';
 import '../features/recipe/recipe_routes.dart';
 import '../features/recommendation/presentation/pages/recommendation_page.dart';
@@ -36,11 +39,15 @@ final appRoutes = <RouteBase>[
   // Full screen above the tab bar; `extra` carries what the list already knows.
   GoRoute(
     path: RecipeRoutes.pattern,
-    builder: (context, state) => RecipeDetailPage(
-      recipeId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
-      args: state.extra is RecipeDetailArgs
-          ? state.extra! as RecipeDetailArgs
-          : null,
+    pageBuilder: (context, state) => glassPage<void>(
+      key: state.pageKey,
+      slide: true,
+      child: RecipeDetailPage(
+        recipeId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
+        args: state.extra is RecipeDetailArgs
+            ? state.extra! as RecipeDetailArgs
+            : null,
+      ),
     ),
   ),
   ShellRoute(
@@ -49,14 +56,28 @@ final appRoutes = <RouteBase>[
     routes: <RouteBase>[
       GoRoute(
         path: AppRoutes.home,
-        pageBuilder: (context, state) => NoTransitionPage<void>(
+        pageBuilder: (context, state) => glassPage<void>(
           key: state.pageKey,
           child: const RecommendationPage(),
         ),
       ),
       GoRoute(
+        path: AppRoutes.favorites,
+        pageBuilder: (context, state) => glassPage<void>(
+          key: state.pageKey,
+          child: const FavoritesPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.history,
+        pageBuilder: (context, state) => glassPage<void>(
+          key: state.pageKey,
+          child: const HistoryPage(),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.profile,
-        pageBuilder: (context, state) => NoTransitionPage<void>(
+        pageBuilder: (context, state) => glassPage<void>(
           key: state.pageKey,
           child: const AccountPage(),
         ),

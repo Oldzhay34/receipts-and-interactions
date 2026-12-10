@@ -64,6 +64,9 @@ class GlassNavBar extends StatelessWidget {
   }
 }
 
+/// Largest text scale of a tab label.
+const double glassNavLabelMaxScale = 1.35;
+
 class _NavTab extends StatelessWidget {
   const _NavTab({
     required this.item,
@@ -109,11 +112,17 @@ class _NavTab extends StatelessWidget {
                   size: 24,
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  item.label,
-                  style: labelStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                // Like the system tab bar, the labels grow only a little with
+                // Dynamic Type: four of them must fit in one row. The full
+                // label is still read out by screen readers.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: glassNavLabelMaxScale,
+                  child: Text(
+                    item.label,
+                    style: labelStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
