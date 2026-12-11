@@ -26,6 +26,7 @@ def test_contract_lists_every_endpoint() -> None:
         ("/recipes/{recipe_id}", "get"),
         ("/ingredients/suggest", "get"),
         ("/ratings", "post"),
+        ("/ratings/{recipe_id}", "delete"),
         ("/me/history", "get"),
         ("/favorites/{recipe_id}", "post"),
         ("/favorites/{recipe_id}", "delete"),

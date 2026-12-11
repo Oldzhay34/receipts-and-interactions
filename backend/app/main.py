@@ -21,7 +21,7 @@ from app.repositories.sqlalchemy import SqlAlchemyUnitOfWork
 from app.services.ports import RecommenderProvider
 
 API_TITLE = "Food.com Recipe Recommender API"
-API_VERSION = "0.2.0"
+API_VERSION = "0.3.0"
 
 logger = logging.getLogger(__name__)
 

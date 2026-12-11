@@ -84,19 +84,37 @@ class RecipeSummary(BaseModel):
 
 class RecipeDetail(RecipeSummary):
     description: str | None
-    ingredients: list[str]
+    ingredients: list[str] = Field(description="The recipe's own wording.")
+    ingredients_normalized: list[str] = Field(
+        description="ingredients[i] as the model names it (lower case, no cooking words, "
+        "singular): the names used by matched_ingredients / missing_ingredients of /recommend. "
+        "Same length and order as ingredients."
+    )
     steps: list[str]
     tags: list[str]
     n_steps: int | None
     n_ingredients: int | None
     nutrition: dict[str, float | None]
+    user_rating: int | None = Field(
+        description="The signed-in user's own rating of this recipe (1-5); null if not rated "
+        "or no token."
+    )
+    is_favorite: bool = Field(
+        description="Whether the recipe is in the signed-in user's favorites; false without "
+        "a token."
+    )
 
     @classmethod
-    def of(cls, info: RecipeInfo) -> RecipeDetail:
+    def of(
+        cls, info: RecipeInfo, user_rating: int | None = None, is_favorite: bool = False
+    ) -> RecipeDetail:
         return cls(
             **RecipeSummary.of(info).model_dump(),
             description=info.description,
             ingredients=list(info.ingredients),
+            ingredients_normalized=list(info.ingredients_normalized),
+            user_rating=user_rating,
+            is_favorite=is_favorite,
             steps=list(info.steps),
             tags=list(info.tags),
             n_steps=info.n_steps,

@@ -26,6 +26,9 @@ class RecipeInfo:
     minutes_bin: str | None
     description: str | None = None
     ingredients: tuple[str, ...] = ()
+    # ``ingredients[i]`` as the model sees it (same normaliser as the queries): the names that
+    # ``matched_ingredients`` / ``missing_ingredients`` of a recommendation use. Same length.
+    ingredients_normalized: tuple[str, ...] = ()
     steps: tuple[str, ...] = ()
     tags: tuple[str, ...] = ()
     n_steps: int | None = None

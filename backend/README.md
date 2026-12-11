@@ -29,6 +29,13 @@ folder, keeping the layout:
 <RECSYS_DATA_ROOT>/outputs/loaded/vK/
 ```
 
+**Which `personalization` version to copy:** not necessarily the one `LATEST` points to. The
+notebook's last section writes a `final_test` version (test-set comparison, no model) after the
+model, so `LATEST` usually names that one. Open `manifest.json` of each `vN` and copy the newest
+one whose `params.kind` is `"model"`, together with the `splits` / `loaded` versions listed in its
+`inputs`. If only a `final_test` version is present, startup fails with
+`no 'personalization' version of kind 'model'`.
+
 At startup the API checks that the `splits` / `loaded` manifests are the ones the model was built
 from and refuses to start otherwise. The pickled 1.9 pipeline is checked against the installed
 library versions; `RECSYS_ON_VERSION_MISMATCH=warn` turns the refusal into a warning.
@@ -48,7 +55,10 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000        # 0.0.0.0: reachable from
 ```
 
 * Interactive docs: http://localhost:8000/docs
-* Android emulator: the host machine is `http://10.0.2.2:8000`.
+* Android emulator: the host machine is `http://10.0.2.2:8000`. Start the server with
+  `--host 0.0.0.0` (as above); with the default `127.0.0.1` the emulator cannot reach it.
+* Windows firewall: allow inbound TCP 8000 once, in an administrator PowerShell:
+  `New-NetFirewallRule -DisplayName "recsys api 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow`
 * iOS simulator: `http://localhost:8000`.
 * Physical phone: same Wi-Fi network as the computer, `http://<computer's LAN IP>:8000`
   (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS); allow port 8000 in the firewall.
