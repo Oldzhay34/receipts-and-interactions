@@ -39,6 +39,10 @@ class RatingRepository(Protocol):
 
     def count_for_user(self, user_id: int) -> int: ...
 
+    def delete(self, rating: Rating) -> None:
+        """Delete one rating (staged in the current transaction)."""
+        ...
+
     def delete_for_user(self, user_id: int) -> int:
         """Delete every rating of the user; returns the number of rows."""
         ...

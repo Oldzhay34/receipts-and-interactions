@@ -294,11 +294,25 @@
             "title": "Description"
           },
           "ingredients": {
+            "description": "The recipe's own wording.",
             "items": {
               "type": "string"
             },
             "title": "Ingredients",
             "type": "array"
+          },
+          "ingredients_normalized": {
+            "description": "ingredients[i] as the model names it (lower case, no cooking words, singular): the names used by matched_ingredients / missing_ingredients of /recommend. Same length and order as ingredients.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ingredients Normalized",
+            "type": "array"
+          },
+          "is_favorite": {
+            "description": "Whether the recipe is in the signed-in user's favorites; false without a token.",
+            "title": "Is Favorite",
+            "type": "boolean"
           },
           "minutes": {
             "anyOf": [
@@ -383,6 +397,18 @@
             },
             "title": "Tags",
             "type": "array"
+          },
+          "user_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The signed-in user's own rating of this recipe (1-5); null if not rated or no token.",
+            "title": "User Rating"
           }
         },
         "required": [
@@ -394,11 +420,14 @@
           "n_ratings",
           "description",
           "ingredients",
+          "ingredients_normalized",
           "steps",
           "tags",
           "n_steps",
           "n_ingredients",
-          "nutrition"
+          "nutrition",
+          "user_rating",
+          "is_favorite"
         ],
         "title": "RecipeDetail",
         "type": "object"
@@ -826,7 +855,7 @@
   },
   "info": {
     "title": "Food.com Recipe Recommender API",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1534,8 +1563,71 @@
         ]
       }
     },
+    "/ratings/{recipe_id}": {
+      "delete": {
+        "description": "Remove the user's rating of a recipe and take it out of the taste profile in the same\ntransaction. Idempotent: 204 whether or not the recipe was rated.",
+        "operationId": "delete_rating_ratings__recipe_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recipe_id",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Recipe Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid access token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recommender not loaded"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Rating",
+        "tags": [
+          "ratings and favorites"
+        ]
+      }
+    },
     "/recipes/{recipe_id}": {
       "get": {
+        "description": "Recipe details. With a bearer token also the user's own rating and favorite flag.",
         "operationId": "read_recipe_recipes__recipe_id__get",
         "parameters": [
           {
@@ -1559,6 +1651,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A token was sent but is invalid"
           },
           "404": {
             "content": {
@@ -1591,6 +1693,11 @@
             "description": "Recommender not loaded"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Read Recipe",
         "tags": [
           "recommendations"

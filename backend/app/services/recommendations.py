@@ -44,6 +44,15 @@ class RecommendationOutcome:
     mode: Mode
 
 
+@dataclass(frozen=True)
+class RecipeView:
+    """A catalogue recipe as one user sees it."""
+
+    info: RecipeInfo
+    user_rating: int | None = None
+    is_favorite: bool = False
+
+
 def _optional(rec: Recommendation, name: str) -> Any:
     return getattr(rec, name, None)
 
@@ -116,14 +125,34 @@ class RecommendationService:
             mode=mode,
         )
 
-    def recipe(self, recipe_id: int) -> RecipeInfo:
+    def recipe(self, recipe_id: int, user_id: int | None = None) -> RecipeView:
+        """The recipe with the signed-in user's own rating and favorite flag (None / False
+        without a user), so the client needs no extra request to show them.
+
+        Raises:
+            NotFoundError: the recipe is not in the catalogue.
+        """
         info = self.provider.catalog.get(recipe_id)
         if info is None:
             raise NotFoundError(f"recipe {recipe_id} not found")
-        return info
+        if user_id is None:
+            return RecipeView(info)
+        rating = self.uow.ratings.get(user_id, recipe_id)
+        favorite = self.uow.favorites.get(user_id, recipe_id)
+        return RecipeView(
+            info,
+            user_rating=None if rating is None else rating.rating,
+            is_favorite=favorite is not None,
+        )
 
     def suggest(self, prefix: str, limit: int) -> list[str]:
         return self.provider.vocabulary.suggest(prefix, limit)
 
 
-__all__ = ["Mode", "RecommendationOutcome", "RecommendationService", "RecommendedRecipe"]
+__all__ = [
+    "Mode",
+    "RecipeView",
+    "RecommendationOutcome",
+    "RecommendationService",
+    "RecommendedRecipe",
+]
