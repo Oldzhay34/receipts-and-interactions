@@ -80,6 +80,9 @@ class FakeFavoritesListRepository implements FavoritesListRepository {
   Object? error;
   Object? removeError;
   Future<void>? gate;
+
+  /// When set, [remove] waits for it before it answers.
+  Future<void>? removeGate;
   final List<int> offsets = <int>[];
   final List<int> removed = <int>[];
   final List<int> added = <int>[];
@@ -105,6 +108,7 @@ class FakeFavoritesListRepository implements FavoritesListRepository {
 
   @override
   Future<void> remove(int recipeId) async {
+    if (removeGate != null) await removeGate;
     if (removeError != null) throw removeError!;
     removed.add(recipeId);
     entries = <FavoriteEntry>[

@@ -32,6 +32,9 @@ class HistoryController extends PagedController<HistoryEntry> {
   }
 
   @override
+  Object keyOf(HistoryEntry item) => item.recipeId;
+
+  @override
   String messageFor(Object error) => error is HistoryFailure
       ? error.message
       : 'Something went wrong. Please try again.';

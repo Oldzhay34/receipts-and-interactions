@@ -32,6 +32,9 @@ class FavoritesController extends PagedController<FavoriteEntry> {
   }
 
   @override
+  Object keyOf(FavoriteEntry item) => item.recipeId;
+
+  @override
   String messageFor(Object error) => error is FavoritesFailure
       ? error.message
       : 'Something went wrong. Please try again.';

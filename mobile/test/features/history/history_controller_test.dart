@@ -151,4 +151,23 @@ void main() {
     expect(state.items[1].recipe, isNull);
     expect(state.items[1].rating, isNotNull);
   });
+
+  test('a page that overlaps the list adds no double', () async {
+    final repository = FakeHistoryRepository(historyEntries(45));
+    final container = await _container(repository);
+    await pumpEventQueue();
+
+    repository.entries = <HistoryEntry>[
+      HistoryEntry(recipeId: 999, rating: 3, ratedAt: DateTime.utc(2026, 12, 3)),
+      ...repository.entries,
+    ];
+    await container.read(historyProvider.notifier).loadMore();
+
+    final ids = (_state(container) as PagedLoaded<HistoryEntry>)
+        .items
+        .map((entry) => entry.recipeId)
+        .toList();
+    expect(ids.toSet(), hasLength(ids.length), reason: 'no row twice');
+    expect(ids, hasLength(39), reason: 'one of 20 was already shown');
+  });
 }

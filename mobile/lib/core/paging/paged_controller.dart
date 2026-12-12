@@ -80,6 +80,11 @@ abstract class PagedController<T> extends AutoDisposeNotifier<PagedState<T>> {
   /// User-facing text of [error].
   String messageFor(Object error);
 
+  /// Identity of an item (e.g. its recipe id). Pages can overlap while the
+  /// list changes under them (an item removed or added meanwhile), so an
+  /// item whose key is already in the list is never added a second time.
+  Object keyOf(T item) => item as Object;
+
   @override
   PagedState<T> build() {
     _disposed = false;
@@ -151,11 +156,17 @@ abstract class PagedController<T> extends AutoDisposeNotifier<PagedState<T>> {
       if (_stale(generation)) return;
       final latest = state;
       if (latest is! PagedLoaded<T>) return;
-      final items = <T>[...latest.items, ...page.items];
+      final known = <Object>{for (final item in latest.items) keyOf(item)};
+      final items = <T>[
+        ...latest.items,
+        for (final item in page.items)
+          if (known.add(keyOf(item))) item,
+      ];
       state = latest.copyWith(
         items: items,
-        // An empty page although more were promised would loop forever.
-        total: page.items.isEmpty ? items.length : page.total,
+        // A page that adds nothing although more were promised would loop
+        // forever.
+        total: items.length == latest.items.length ? items.length : page.total,
         loadingMore: false,
         notice: () => null,
       );
@@ -190,6 +201,9 @@ abstract class PagedController<T> extends AutoDisposeNotifier<PagedState<T>> {
     final current = state;
     final items = current is PagedLoaded<T> ? <T>[...current.items] : <T>[];
     final total = current is PagedLoaded<T> ? current.total : 0;
+    // A refresh that ran meanwhile may already have brought it back.
+    final key = keyOf(removed.item);
+    if (items.any((item) => keyOf(item) == key)) return;
     items.insert(math.min(removed.index, items.length), removed.item);
     state = PagedLoaded<T>(items: items, total: total + 1);
   }
