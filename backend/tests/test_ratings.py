@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
@@ -210,3 +211,69 @@ def test_account_deletion_removes_ratings_and_profile(
     _rate(reco_client, h, 101, 5)
     assert reco_client.delete("/me", headers=h).status_code == 204
     assert _rows(session_factory, uid) == ([], None)
+
+
+def test_deleting_a_rating_updates_the_profile_like_a_rebuild(
+    reco_client: TestClient, session_factory: sessionmaker[Session], provider: Any
+) -> None:
+    uid, h = _user(reco_client)
+    for recipe_id, rating in ((101, 5), (104, 4), (105, 5)):
+        _rate(reco_client, h, recipe_id, rating)
+    r = reco_client.delete("/ratings/104", headers=h)
+    assert r.status_code == 204, r.text
+    ratings, row = _rows(session_factory, uid)
+    assert sorted((x.recipe_id, x.rating) for x in ratings) == [(101, 5), (105, 5)]
+    stored = TasteProfile.from_bytes(row.vector)
+    with SqlAlchemyUnitOfWork(session_factory) as uow:
+        rebuilt = rebuild_profile(uow, provider.profile_updater, uid)
+    assert stored.n_items == rebuilt.n_items == 2
+    assert stored.weight_sum == pytest.approx(rebuilt.weight_sum)
+    np.testing.assert_allclose(stored.ingredients, rebuilt.ingredients, atol=1e-12)
+    np.testing.assert_allclose(stored.tags, rebuilt.tags, atol=1e-12)
+    assert reco_client.get("/me/history", headers=h).json()["total"] == 2
+    assert reco_client.get("/recipes/104", headers=h).json()["user_rating"] is None
+
+
+def test_deleting_the_last_rating_empties_the_profile(
+    reco_client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    uid, h = _user(reco_client)
+    _rate(reco_client, h, 101, 5)
+    assert reco_client.delete("/ratings/101", headers=h).status_code == 204
+    ratings, row = _rows(session_factory, uid)
+    assert ratings == [] and row is not None
+    profile = TasteProfile.from_bytes(row.vector)
+    assert profile.is_empty and profile.n_items == 0
+    body = reco_client.post(
+        "/recommend", json={"ingredients": ["chicken"], "k": 3}, headers=h
+    ).json()
+    assert body["mode"] == "cold_start"
+
+
+def test_deleting_a_rating_is_idempotent_and_per_user(
+    reco_client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    uid1, h1 = _user(reco_client, "one@example.com")
+    _, h2 = _user(reco_client, "two@example.com")
+    _rate(reco_client, h1, 101, 5)
+    assert reco_client.delete("/ratings/101", headers=h2).status_code == 204  # not theirs
+    assert [x.recipe_id for x in _rows(session_factory, uid1)[0]] == [101]
+    assert reco_client.delete("/ratings/101", headers=h1).status_code == 204
+    assert reco_client.delete("/ratings/101", headers=h1).status_code == 204  # again: no error
+    assert reco_client.delete("/ratings/999", headers=h1).status_code == 204  # never rated
+    assert reco_client.delete("/ratings/101").status_code == 401
+    assert reco_client.delete("/ratings/-1", headers=h1).status_code == 422
+
+
+def test_deleting_a_rating_of_a_recipe_that_left_the_catalogue(
+    reco_client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    uid, h = _user(reco_client)
+    _rate(reco_client, h, 101, 5)
+    with session_factory() as s:  # e.g. a model update dropped recipe 999
+        s.add(Rating(user_id=uid, recipe_id=999, rating=5, created_at=datetime.now(UTC)))
+        s.commit()
+    assert reco_client.delete("/ratings/999", headers=h).status_code == 204
+    ratings, row = _rows(session_factory, uid)
+    assert [x.recipe_id for x in ratings] == [101]
+    assert TasteProfile.from_bytes(row.vector).n_items == 1

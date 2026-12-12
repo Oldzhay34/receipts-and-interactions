@@ -63,12 +63,18 @@ def recommend(
 
 @router.get(
     "/recipes/{recipe_id}",
-    responses={404: {"model": ErrorResponse, "description": "Unknown recipe"}, **_UNAVAILABLE},
+    responses={
+        401: {"model": ErrorResponse, "description": "A token was sent but is invalid"},
+        404: {"model": ErrorResponse, "description": "Unknown recipe"},
+        **_UNAVAILABLE,
+    },
 )
 def read_recipe(
-    recipe_id: Annotated[int, Path(ge=0)], service: RecommendationServiceDep
+    recipe_id: Annotated[int, Path(ge=0)], user: OptionalUser, service: RecommendationServiceDep
 ) -> RecipeDetail:
-    return RecipeDetail.of(service.recipe(recipe_id))
+    """Recipe details. With a bearer token also the user's own rating and favorite flag."""
+    view = service.recipe(recipe_id, None if user is None else user.id)
+    return RecipeDetail.of(view.info, view.user_rating, view.is_favorite)
 
 
 @router.get("/ingredients/suggest", responses=_UNAVAILABLE)

@@ -1,4 +1,5 @@
-"""POST /ratings, GET /me/history, POST/DELETE /favorites/{recipe_id}, GET /me/favorites."""
+"""POST /ratings, DELETE /ratings/{recipe_id}, GET /me/history, POST/DELETE
+/favorites/{recipe_id}, GET /me/favorites."""
 
 from __future__ import annotations
 
@@ -62,6 +63,14 @@ def rate_recipe(
     return RatingResponse(
         **_rated_item(outcome.rated), created=outcome.created, changed=outcome.changed
     )
+
+
+@router.delete("/ratings/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_COMMON)
+def delete_rating(recipe_id: RecipeId, user: CurrentUser, service: RatingServiceDep) -> Response:
+    """Remove the user's rating of a recipe and take it out of the taste profile in the same
+    transaction. Idempotent: 204 whether or not the recipe was rated."""
+    service.unrate(user.id, recipe_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me/history", responses=_COMMON)

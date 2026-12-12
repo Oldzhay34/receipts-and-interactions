@@ -9,14 +9,16 @@ import pandas as pd
 import pytest
 from app.ml.artifact_provider import (
     STAGE,
+    FrameCatalog,
     VocabularyIndex,
+    line_normalizer,
     model_inputs,
     resolve_model_version,
 )
 from recsys.io import ArtifactStore
 from recsys.io.artifact_store import MANIFEST_NAME, ArtifactError
 
-from tests.ml_fixtures import make_provider
+from tests.ml_fixtures import frames, make_provider
 
 
 def _store(tmp_path: Path) -> tuple[ArtifactStore, dict]:
@@ -94,3 +96,19 @@ def test_empty_data_root_means_not_set() -> None:
     s = Settings(jwt_secret="x" * 32, recsys_data_root="  ")
     assert s.recsys_data_root is None
     assert Settings(jwt_secret="x" * 32, recsys_data_root="/data").recsys_data_root == Path("/data")
+
+
+def test_recipe_lines_get_the_models_names() -> None:
+    f = frames()
+    recipes = f["recipes"].copy()
+    recipes.at[0, "ingredients"] = ["Chopped Potatoes", "fresh garlic cloves", "salt"]
+    recipe_id = int(recipes.at[0, "id"])
+    no_stats = pd.DataFrame({"recipe_id": [], "avg_rating": [], "n_ratings": []})
+    catalog = FrameCatalog(recipes, f["catalogue"], no_stats, line_normalizer(f["vectorizer"]))
+    info = catalog.get(recipe_id)
+    assert info is not None
+    assert info.ingredients == ("Chopped Potatoes", "fresh garlic cloves", "salt")
+    # the same names as the query side ("potatos" / "Potatoes" -> "potato")
+    assert info.ingredients_normalized == ("potato", "garlic clove", "salt")
+    plain = FrameCatalog(recipes, f["catalogue"], no_stats).get(recipe_id)
+    assert plain is not None and plain.ingredients_normalized == ()

@@ -78,6 +78,10 @@ class SqlRatingRepository:
         q = select(func.count()).select_from(Rating).where(Rating.user_id == user_id)
         return int(self._s.scalar(q) or 0)
 
+    def delete(self, rating: Rating) -> None:
+        self._s.delete(rating)
+        self._s.flush()  # later reads in the same transaction no longer see it
+
     def delete_for_user(self, user_id: int) -> int:
         return self._s.execute(delete(Rating).where(Rating.user_id == user_id)).rowcount
 

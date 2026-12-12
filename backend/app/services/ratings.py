@@ -5,7 +5,8 @@ Unit of Work and committed together; if the profile update fails, nothing is com
 Unit of Work rolls the rating back (atomicity). Repeating a request changes nothing (idempotent
 upsert): the same rating again is a no-op; a changed rating first removes the old one from the
 profile, then adds the new one. Concurrent ratings of one user are serialised by a lock on the
-user's row (isolation), so no rating is lost from the profile.
+user's row (isolation), so no rating is lost from the profile. ``unrate`` deletes a rating and
+takes it out of the profile in the same way (one transaction, same lock).
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from app.models import Favorite, Rating
 from app.models.entities import RATING_MAX, RATING_MIN
 from app.repositories.protocols import UnitOfWork
 from app.services.ports import ProfileUpdater, RecipeCatalog, RecipeInfo
-from app.services.profiles import load_profile, naive_utc, save_profile
+from app.services.profiles import load_profile, naive_utc, rebuild_profile, save_profile
 
 T = TypeVar("T")
 Clock = Callable[[], datetime]
@@ -126,6 +127,28 @@ class RatingService:
         save_profile(self.uow, profile)
         self.uow.commit()  # rating + profile together, or neither
         return RatingOutcome(self._rated(row), created=existing is None, changed=True)
+
+    def unrate(self, user_id: int, recipe_id: int) -> bool:
+        """Delete the user's rating of the recipe and remove it from the profile, in one commit.
+
+        Idempotent: deleting a rating that does not exist is not an error. True if one was
+        deleted.
+        """
+        if not self.uow.users.lock(user_id):  # same serialisation as rate()
+            raise NotFoundError(f"user {user_id} not found")
+        existing = self.uow.ratings.get(user_id, recipe_id)
+        if existing is None:
+            return False
+        profile = load_profile(self.uow, self.profile_updater, user_id)  # before the delete
+        old = {"recipe_id": recipe_id, "rating": existing.rating}
+        self.uow.ratings.delete(existing)
+        if recipe_id in self.catalog:
+            profile = self.profile_updater.remove(profile, old)
+        else:  # the recipe left the served catalogue: it never shaped the profile
+            profile = rebuild_profile(self.uow, self.profile_updater, user_id)
+        save_profile(self.uow, profile)
+        self.uow.commit()  # rating delete + profile together, or neither
+        return True
 
     def history(self, user_id: int, offset: int, limit: int) -> Page[RatedRecipe]:
         _check_page(offset, limit)

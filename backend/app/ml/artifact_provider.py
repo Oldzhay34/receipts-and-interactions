@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -25,6 +25,7 @@ import pandas as pd
 from recsys import registry
 from recsys.contracts import NUTRITION_COLUMNS
 from recsys.data.targets import recipe_rating_stats
+from recsys.features.ingredients import DEFAULT_MODIFIERS, normalize_ingredient
 from recsys.interfaces import Recommender
 from recsys.io import ArtifactStore
 from recsys.io.artifact_store import MANIFEST_NAME, ArtifactError, sha256_file
@@ -75,6 +76,18 @@ def _int_or_none(value: Any) -> int | None:
     return None if v is None else int(v)
 
 
+def line_normalizer(vectorizer: Any) -> Callable[[str], str]:
+    """One ingredient line -> its name in the model, with the query vectoriser's own normaliser
+    settings (so recipe lines and ``matched_ingredients`` use the same names)."""
+    normalizer = getattr(vectorizer, "normalizer", None)
+    modifiers = (
+        getattr(normalizer, "modifiers_", None)
+        or getattr(normalizer, "modifiers", None)
+        or DEFAULT_MODIFIERS
+    )
+    return lambda text: normalize_ingredient(text, modifiers)
+
+
 # --------------------------------------------------------------------------- catalogue
 
 
@@ -87,11 +100,18 @@ class FrameCatalog:
         catalogue: Recommender catalogue (id, minutes: raw minutes or NaN if invalid,
             minutes_bin); its ids are the recipes the API serves.
         rating_stats: recipe_id, avg_rating, n_ratings (ratings > 0 of all interactions).
+        normalize: One ingredient line -> the model's name for it (``ingredients_normalized``);
+            None leaves that field empty.
     """
 
     def __init__(
-        self, recipes: pd.DataFrame, catalogue: pd.DataFrame, rating_stats: pd.DataFrame
+        self,
+        recipes: pd.DataFrame,
+        catalogue: pd.DataFrame,
+        rating_stats: pd.DataFrame,
+        normalize: Callable[[str], str] | None = None,
     ) -> None:
+        self._normalize = normalize
         cat = catalogue[["id", "minutes", "minutes_bin"]].set_index("id")
         if cat.index.has_duplicates:
             raise ValueError("catalogue ids are not unique")
@@ -128,13 +148,18 @@ class FrameCatalog:
         if recipe_id not in self._table.index:
             return None
         row = self._table.loc[recipe_id]
+        ingredients = _as_tuple(row.get("ingredients"))
+        normalized = (
+            tuple(self._normalize(s) for s in ingredients) if self._normalize is not None else ()
+        )
         return RecipeInfo(
             recipe_id=int(recipe_id),
             name=str(_none_if_missing(row.get("name")) or ""),
             minutes=_int_or_none(row["minutes"]),
             minutes_bin=_none_if_missing(row["minutes_bin"]),
             description=_none_if_missing(row.get("description")),
-            ingredients=_as_tuple(row.get("ingredients")),
+            ingredients=ingredients,
+            ingredients_normalized=normalized,
             steps=_as_tuple(row.get("steps")),
             tags=_as_tuple(row.get("tags")),
             n_steps=_int_or_none(row.get("n_steps")),
@@ -273,7 +298,9 @@ class ArtifactRecommenderProvider:
         vocab = list(tag_vocab)
         items = ItemFeatures(catalogue["id"], ingredient_matrix, encode_tags(tags, vocab), vocab)
         counts = np.diff(scored.inner.matrix_.tocsc().indptr)  # recipes per ingredient
-        catalog = FrameCatalog(recipes, catalogue, recipe_rating_stats(interactions))
+        catalog = FrameCatalog(
+            recipes, catalogue, recipe_rating_stats(interactions), line_normalizer(vectorizer)
+        )
         info = {
             "n_catalogue_recipes": len(catalog),
             "n_interactions": int(len(interactions)),

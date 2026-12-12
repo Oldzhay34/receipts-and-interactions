@@ -201,3 +201,25 @@ def test_another_recommender_needs_no_api_change(
     assert item["name"] == "chicken soup"  # filled from the catalogue
     assert item["similarity"] == 0.75  # 1 - distance
     assert item["rating_is_estimated"] is None
+
+
+def test_recipe_detail_carries_normalized_names_and_the_users_state(
+    reco_client: TestClient,
+) -> None:
+    anon = reco_client.get("/recipes/101").json()
+    assert anon["ingredients_normalized"] == ["chicken", "garlic", "lemon"]
+    assert len(anon["ingredients_normalized"]) == len(anon["ingredients"])
+    assert anon["user_rating"] is None and anon["is_favorite"] is False
+
+    h = bearer(register(reco_client)["tokens"]["access_token"])
+    own = reco_client.get("/recipes/101", headers=h).json()
+    assert own["user_rating"] is None and own["is_favorite"] is False
+    reco_client.post("/ratings", json={"recipe_id": 101, "rating": 4}, headers=h)
+    reco_client.post("/favorites/101", headers=h)
+    own = reco_client.get("/recipes/101", headers=h).json()
+    assert own["user_rating"] == 4 and own["is_favorite"] is True
+    other = reco_client.get("/recipes/102", headers=h).json()
+    assert other["user_rating"] is None and other["is_favorite"] is False
+    # never another user's state, and a bad token is an error, not an anonymous answer
+    assert reco_client.get("/recipes/101").json()["user_rating"] is None
+    assert reco_client.get("/recipes/101", headers=bearer("not-a-token")).status_code == 401
