@@ -1,0 +1,88 @@
+token,value,source,selection
+"exploration@v1/basic_counts#n_recipes|,d","231,637",outputs/exploration/v1/basic_counts.parquet,n_recipes
+"exploration@v1/basic_counts#n_interactions|,d","1,132,367",outputs/exploration/v1/basic_counts.parquet,n_interactions
+"exploration@v1/basic_counts#n_users|,d","226,570",outputs/exploration/v1/basic_counts.parquet,n_users
+"exploration@v1/basic_counts#n_contributors|,d","27,926",outputs/exploration/v1/basic_counts.parquet,n_contributors
+"exploration@v1/basic_counts#n_duplicate_interactions|,d",0,outputs/exploration/v1/basic_counts.parquet,n_duplicate_interactions
+"exploration@v1/basic_counts#n_recipes_without_interactions|,d",0,outputs/exploration/v1/basic_counts.parquet,n_recipes_without_interactions
+"exploration@v1/rating_counts?rating=0#count|,d","60,847",outputs/exploration/v1/rating_counts.parquet,rating=0 -> count
+exploration@v1/rating_counts?rating=5#share_of_rated|.1%,76.2%,outputs/exploration/v1/rating_counts.parquet,rating=5 -> share_of_rated
+"splits@v5/split_summary?strategy=group_stratified&split=train#n_recipes|,d","162,145",outputs/splits/v5/split_summary.parquet,strategy=group_stratified&split=train -> n_recipes
+"splits@v5/split_summary?strategy=group_stratified&split=val#n_recipes|,d","34,746",outputs/splits/v5/split_summary.parquet,strategy=group_stratified&split=val -> n_recipes
+"splits@v5/split_summary?strategy=group_stratified&split=test#n_recipes|,d","34,746",outputs/splits/v5/split_summary.parquet,strategy=group_stratified&split=test -> n_recipes
+"splits@v5/split_summary?strategy=group_stratified&split=train#n_interactions|,d","797,681",outputs/splits/v5/split_summary.parquet,strategy=group_stratified&split=train -> n_interactions
+"splits@v5/split_summary?strategy=group_stratified&split=val#n_interactions|,d","168,511",outputs/splits/v5/split_summary.parquet,strategy=group_stratified&split=val -> n_interactions
+"splits@v5/split_summary?strategy=group_stratified&split=test#n_interactions|,d","166,175",outputs/splits/v5/split_summary.parquet,strategy=group_stratified&split=test -> n_interactions
+"splits@v5/split_summary?strategy=temporal_user&split=train#n_users|,d","226,570",outputs/splits/v5/split_summary.parquet,strategy=temporal_user&split=train -> n_users
+"splits@v5/split_summary?strategy=temporal_user&split=val#n_users|,d","23,086",outputs/splits/v5/split_summary.parquet,strategy=temporal_user&split=val -> n_users
+"splits@v5/split_summary?strategy=temporal_user&split=test#n_users|,d","23,086",outputs/splits/v5/split_summary.parquet,strategy=temporal_user&split=test -> n_users
+splits@v5,v5,outputs/splits/v5,version
+modeling@kind=selection,v64,outputs/modeling/v64,version
+modeling@kind=selection/selection#classification.distance,jaccard,outputs/modeling/v64/selection.json,classification.distance
+modeling@kind=selection/selection#classification.k,1,outputs/modeling/v64/selection.json,classification.k
+modeling@kind=selection/selection#classification.weighting,uniform,outputs/modeling/v64/selection.json,classification.weighting
+modeling@kind=selection/selection#classification.macro_f1|.4f,0.3489,outputs/modeling/v64/selection.json,classification.macro_f1
+modeling@kind=selection/selection#regression.distance,weighted_combined,outputs/modeling/v64/selection.json,regression.distance
+modeling@kind=selection/selection#regression.k,50,outputs/modeling/v64/selection.json,regression.k
+modeling@kind=selection/selection#regression.weighting,distance,outputs/modeling/v64/selection.json,regression.weighting
+modeling@kind=selection/selection#regression.mae|.4f,0.4545,outputs/modeling/v64/selection.json,regression.mae
+modeling@kind=selection/comparison_classification?model=majority#accuracy|.4f,0.6539,outputs/modeling/v64/comparison_classification.parquet,model=majority -> accuracy
+modeling@kind=selection/comparison_classification?model=majority#balanced_accuracy|.4f,0.3333,outputs/modeling/v64/comparison_classification.parquet,model=majority -> balanced_accuracy
+modeling@kind=selection/comparison_classification?model=majority#macro_f1|.4f,0.2636,outputs/modeling/v64/comparison_classification.parquet,model=majority -> macro_f1
+modeling@kind=selection/comparison_classification?model=prototype_uniform#accuracy|.4f,0.6420,outputs/modeling/v64/comparison_classification.parquet,model=prototype_uniform -> accuracy
+modeling@kind=selection/comparison_classification?model=prototype_uniform#balanced_accuracy|.4f,0.3409,outputs/modeling/v64/comparison_classification.parquet,model=prototype_uniform -> balanced_accuracy
+modeling@kind=selection/comparison_classification?model=prototype_uniform#macro_f1|.4f,0.2996,outputs/modeling/v64/comparison_classification.parquet,model=prototype_uniform -> macro_f1
+modeling@kind=selection/comparison_classification?model=tuned#accuracy|.4f,0.5318,outputs/modeling/v64/comparison_classification.parquet,model=tuned -> accuracy
+modeling@kind=selection/comparison_classification?model=tuned#balanced_accuracy|.4f,0.3487,outputs/modeling/v64/comparison_classification.parquet,model=tuned -> balanced_accuracy
+modeling@kind=selection/comparison_classification?model=tuned#macro_f1|.4f,0.3489,outputs/modeling/v64/comparison_classification.parquet,model=tuned -> macro_f1
+modeling@kind=selection/comparison_regression?model=mean#mae|.4f,0.4625,outputs/modeling/v64/comparison_regression.parquet,model=mean -> mae
+modeling@kind=selection/comparison_regression?model=mean#rmse|.4f,0.6303,outputs/modeling/v64/comparison_regression.parquet,model=mean -> rmse
+modeling@kind=selection/comparison_regression?model=tuned#mae|.4f,0.4545,outputs/modeling/v64/comparison_regression.parquet,model=tuned -> mae
+modeling@kind=selection/comparison_regression?model=tuned#rmse|.4f,0.6290,outputs/modeling/v64/comparison_regression.parquet,model=tuned -> rmse
+modeling@kind=final_test,v66,outputs/modeling/v66,version
+"modeling@kind=final_test/test_classification?model=tuned_classifier#n_recipes|,d","33,989",outputs/modeling/v66/test_classification.parquet,model=tuned_classifier -> n_recipes
+modeling@kind=final_test/test_classification?model=tuned_classifier#accuracy|.4f,0.5348,outputs/modeling/v66/test_classification.parquet,model=tuned_classifier -> accuracy
+modeling@kind=final_test/test_classification?model=tuned_classifier#balanced_accuracy|.4f,0.3502,outputs/modeling/v66/test_classification.parquet,model=tuned_classifier -> balanced_accuracy
+modeling@kind=final_test/test_classification?model=tuned_classifier#macro_f1|.4f,0.3504,outputs/modeling/v66/test_classification.parquet,model=tuned_classifier -> macro_f1
+modeling@kind=final_test/test_regression?model=tuned_regressor#mae|.4f,0.4518,outputs/modeling/v66/test_regression.parquet,model=tuned_regressor -> mae
+modeling@kind=final_test/test_regression?model=tuned_regressor#rmse|.4f,0.6228,outputs/modeling/v66/test_regression.parquet,model=tuned_regressor -> rmse
+"modeling@kind=final_test/test_confusion?true_label=low&pred_label=low#count|,d",159,outputs/modeling/v66/test_confusion.parquet,true_label=low&pred_label=low -> count
+"modeling@kind=final_test/test_confusion?true_label=low&pred_label=medium#count|,d",658,outputs/modeling/v66/test_confusion.parquet,true_label=low&pred_label=medium -> count
+"modeling@kind=final_test/test_confusion?true_label=low&pred_label=high#count|,d","1,331",outputs/modeling/v66/test_confusion.parquet,true_label=low&pred_label=high -> count
+"modeling@kind=final_test/test_confusion?true_label=medium&pred_label=low#count|,d",579,outputs/modeling/v66/test_confusion.parquet,true_label=medium&pred_label=low -> count
+"modeling@kind=final_test/test_confusion?true_label=medium&pred_label=medium#count|,d","2,809",outputs/modeling/v66/test_confusion.parquet,true_label=medium&pred_label=medium -> count
+"modeling@kind=final_test/test_confusion?true_label=medium&pred_label=high#count|,d","6,227",outputs/modeling/v66/test_confusion.parquet,true_label=medium&pred_label=high -> count
+"modeling@kind=final_test/test_confusion?true_label=high&pred_label=low#count|,d","1,191",outputs/modeling/v66/test_confusion.parquet,true_label=high&pred_label=low -> count
+"modeling@kind=final_test/test_confusion?true_label=high&pred_label=medium#count|,d","5,826",outputs/modeling/v66/test_confusion.parquet,true_label=high&pred_label=medium -> count
+"modeling@kind=final_test/test_confusion?true_label=high&pred_label=high#count|,d","15,209",outputs/modeling/v66/test_confusion.parquet,true_label=high&pred_label=high -> count
+personalization@kind=model/manifest#params.personalization.score.alpha,0.7,outputs/personalization/v1/manifest.json,params.personalization.score.alpha
+personalization@kind=model/manifest#params.personalization.score.bayes_m,5,outputs/personalization/v1/manifest.json,params.personalization.score.bayes_m
+personalization@kind=model/manifest#params.personalization.recommender.beta,0.3,outputs/personalization/v1/manifest.json,params.personalization.recommender.beta
+personalization@kind=model/manifest#params.personalization.recommender.tag_weight,0.3,outputs/personalization/v1/manifest.json,params.personalization.recommender.tag_weight
+personalization@kind=model/manifest#params.personalization.evaluation.query_size,3,outputs/personalization/v1/manifest.json,params.personalization.evaluation.query_size
+personalization@kind=model/manifest#params.personalization.evaluation.relevant_min_rating,4,outputs/personalization/v1/manifest.json,params.personalization.evaluation.relevant_min_rating
+personalization@kind=model,v1,outputs/personalization/v1,version
+"personalization@kind=model/val_counts#n_evaluated_users|,d","3,000",outputs/personalization/v1/val_counts.json,n_evaluated_users
+personalization@kind=model/val_summary?system=not_personalized&k=10#recall|.4f,0.4067,outputs/personalization/v1/val_summary.parquet,system=not_personalized&k=10 -> recall
+personalization@kind=model/val_summary?system=not_personalized&k=10#ndcg|.4f,0.2946,outputs/personalization/v1/val_summary.parquet,system=not_personalized&k=10 -> ndcg
+personalization@kind=model/val_summary?system=not_personalized&k=10#hit_rate|.4f,0.4067,outputs/personalization/v1/val_summary.parquet,system=not_personalized&k=10 -> hit_rate
+personalization@kind=model/val_summary?system=not_personalized&k=20#recall|.4f,0.4797,outputs/personalization/v1/val_summary.parquet,system=not_personalized&k=20 -> recall
+personalization@kind=model/val_summary?system=not_personalized&k=20#ndcg|.4f,0.3130,outputs/personalization/v1/val_summary.parquet,system=not_personalized&k=20 -> ndcg
+personalization@kind=model/val_summary?system=personalized&k=10#recall|.4f,0.4273,outputs/personalization/v1/val_summary.parquet,system=personalized&k=10 -> recall
+personalization@kind=model/val_summary?system=personalized&k=10#ndcg|.4f,0.3135,outputs/personalization/v1/val_summary.parquet,system=personalized&k=10 -> ndcg
+personalization@kind=model/val_summary?system=personalized&k=10#hit_rate|.4f,0.4273,outputs/personalization/v1/val_summary.parquet,system=personalized&k=10 -> hit_rate
+personalization@kind=model/val_summary?system=personalized&k=20#recall|.4f,0.5147,outputs/personalization/v1/val_summary.parquet,system=personalized&k=20 -> recall
+personalization@kind=model/val_summary?system=personalized&k=20#ndcg|.4f,0.3356,outputs/personalization/v1/val_summary.parquet,system=personalized&k=20 -> ndcg
+personalization@kind=final_test,v3,outputs/personalization/v3,version
+"personalization@kind=final_test/test_counts#n_evaluated_users|,d","3,000",outputs/personalization/v3/test_counts.json,n_evaluated_users
+personalization@kind=final_test/test_summary?system=not_personalized&k=10#recall|.4f,0.3920,outputs/personalization/v3/test_summary.parquet,system=not_personalized&k=10 -> recall
+personalization@kind=final_test/test_summary?system=not_personalized&k=10#ndcg|.4f,0.2752,outputs/personalization/v3/test_summary.parquet,system=not_personalized&k=10 -> ndcg
+personalization@kind=final_test/test_summary?system=not_personalized&k=10#hit_rate|.4f,0.3920,outputs/personalization/v3/test_summary.parquet,system=not_personalized&k=10 -> hit_rate
+personalization@kind=final_test/test_summary?system=not_personalized&k=20#recall|.4f,0.4607,outputs/personalization/v3/test_summary.parquet,system=not_personalized&k=20 -> recall
+personalization@kind=final_test/test_summary?system=not_personalized&k=20#ndcg|.4f,0.2924,outputs/personalization/v3/test_summary.parquet,system=not_personalized&k=20 -> ndcg
+personalization@kind=final_test/test_summary?system=personalized&k=10#recall|.4f,0.4123,outputs/personalization/v3/test_summary.parquet,system=personalized&k=10 -> recall
+personalization@kind=final_test/test_summary?system=personalized&k=10#ndcg|.4f,0.2924,outputs/personalization/v3/test_summary.parquet,system=personalized&k=10 -> ndcg
+personalization@kind=final_test/test_summary?system=personalized&k=10#hit_rate|.4f,0.4123,outputs/personalization/v3/test_summary.parquet,system=personalized&k=10 -> hit_rate
+personalization@kind=final_test/test_summary?system=personalized&k=20#recall|.4f,0.5013,outputs/personalization/v3/test_summary.parquet,system=personalized&k=20 -> recall
+personalization@kind=final_test/test_summary?system=personalized&k=20#ndcg|.4f,0.3147,outputs/personalization/v3/test_summary.parquet,system=personalized&k=20 -> ndcg
+"personalization@kind=model/manifest#params.personalization.evaluation.max_users|,d","3,000",outputs/personalization/v1/manifest.json,params.personalization.evaluation.max_users
