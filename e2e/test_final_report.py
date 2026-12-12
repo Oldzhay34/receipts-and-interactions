@@ -52,7 +52,7 @@ def _summary(split: str) -> pd.DataFrame:
 PCFG = {
     "score": {"alpha": 0.7, "bayes_m": 5},
     "recommender": {"beta": 0.3, "gamma": 0.2, "tag_weight": 0.3},
-    "evaluation": {"query_size": 3, "relevant_min_rating": 4},
+    "evaluation": {"query_size": 3, "relevant_min_rating": 4, "max_users": 3000},
 }
 COUNTS = {"n_target_users": 9, "n_evaluated_users": 7, "n_personalized_users": 6}
 

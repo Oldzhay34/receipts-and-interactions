@@ -103,11 +103,17 @@ Confusion matrix of the test classification (rows = true class):
 | medium | {{num:modeling@kind=final_test/test_confusion?true_label=medium&pred_label=low#count|,d}} | {{num:modeling@kind=final_test/test_confusion?true_label=medium&pred_label=medium#count|,d}} | {{num:modeling@kind=final_test/test_confusion?true_label=medium&pred_label=high#count|,d}} |
 | high | {{num:modeling@kind=final_test/test_confusion?true_label=high&pred_label=low#count|,d}} | {{num:modeling@kind=final_test/test_confusion?true_label=high&pred_label=medium#count|,d}} | {{num:modeling@kind=final_test/test_confusion?true_label=high&pred_label=high#count|,d}} |
 
-Ingredients carry only weak information about how well a recipe is rated: the tuned model beats
-the majority baseline on the class-balanced metrics, but the minority classes remain hard (see the
-first two rows of the confusion matrix). For the application the model's role is therefore to
-*rank* by ingredient similarity and to attach a rating estimate, not to be a precise rating
-predictor.
+Ingredients carry only weak information about how well a recipe is rated. The tuned classifier
+beats the majority baseline on the class-balanced metrics (balanced accuracy and macro-F1), and its
+test scores are close to its validation scores, so the selection did not overfit the validation
+set. Its plain accuracy is lower than the majority baseline's, because the baseline always
+predicts the dominant "high" class while the tuned model trades some of those hits for correct
+"low" and "medium" predictions. The minority classes remain hard: most "low" and "medium" recipes
+are still predicted as a higher class (first two rows of the confusion matrix). The selected
+classifier uses very few neighbours (k above), which keeps rare classes visible but makes single
+predictions noisy. For the regression view the tuned model is only slightly better than predicting
+the training mean. For the application the model's role is therefore to *rank* by ingredient
+similarity and to attach a rating estimate, not to be a precise rating predictor.
 
 ## 4. Personalisation (Phase 3)
 
@@ -145,11 +151,16 @@ are the relevant items.
 | Not personalised | {{num:personalization@kind=final_test/test_summary?system=not_personalized&k=10#recall|.4f}} | {{num:personalization@kind=final_test/test_summary?system=not_personalized&k=10#ndcg|.4f}} | {{num:personalization@kind=final_test/test_summary?system=not_personalized&k=10#hit_rate|.4f}} | {{num:personalization@kind=final_test/test_summary?system=not_personalized&k=20#recall|.4f}} | {{num:personalization@kind=final_test/test_summary?system=not_personalized&k=20#ndcg|.4f}} |
 | Personalised | {{num:personalization@kind=final_test/test_summary?system=personalized&k=10#recall|.4f}} | {{num:personalization@kind=final_test/test_summary?system=personalized&k=10#ndcg|.4f}} | {{num:personalization@kind=final_test/test_summary?system=personalized&k=10#hit_rate|.4f}} | {{num:personalization@kind=final_test/test_summary?system=personalized&k=20#recall|.4f}} | {{num:personalization@kind=final_test/test_summary?system=personalized&k=20#ndcg|.4f}} |
 
-**Reading the numbers.** The query is drawn from the held-out recipe's own ingredients, so the
-target recipe is usually among the nearest neighbours and recall is high for both systems; this
-protocol measures whether personalisation *keeps* the right recipe near the top while re-ranking,
-not how well it discovers unseen recipes. The difference between the two rows is the effect of the
-profile under that protocol (Section 9).
+**Reading the numbers.** The temporal split holds out one interaction per user for validation and
+one for test, so each evaluated user has exactly one relevant recipe and Recall@k equals the hit
+rate. The evaluated users are a seeded random sample of at most
+{{num:personalization@kind=model/manifest#params.personalization.evaluation.max_users|,d}} users
+per split. The query is a few ingredients of that recipe; the recipe therefore contains the query,
+but it competes with every other recipe that contains the same ingredients, and both systems place
+it in the top 10 for fewer than half of the users. Both systems rank the same candidate pool, so
+the difference between the two rows is the effect of the taste profile: the personalised ranking is
+higher on every metric and at both cut-offs, on validation and again on the single test run, i.e.
+the direction chosen on validation holds on unseen data.
 
 ## 5. System architecture
 
@@ -243,9 +254,10 @@ user in any table while another user's data is untouched (`e2e/test_user_journey
 
 * **Weak rating signal.** Ingredients explain little of a recipe's rating; macro-F1 stays far from
   1 and the minority classes are rarely predicted (Section 3).
-* **Personalisation protocol.** The evaluation query comes from the target recipe's ingredients,
-  which inflates recall for both systems; the measured gain or loss of personalisation is small
-  under this protocol and says little about discovery of new recipes.
+* **Personalisation protocol.** The evaluation query comes from the target recipe's ingredients
+  and each user has a single held-out recipe, so the metrics measure whether the profile moves a
+  recipe the user is known to like up among recipes with the same ingredients, not discovery of
+  new recipes; the gain is measured on a sample of users, without confidence intervals.
 * **Jaccard on short lists.** Recipes with very few ingredients get extreme similarities; very
   common ingredients dominate binary overlap.
 * **Serving data.** The served model refits ratings and popularity on all interactions; app users'
