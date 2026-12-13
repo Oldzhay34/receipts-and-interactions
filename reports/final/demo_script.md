@@ -24,21 +24,24 @@ results are shown from the final report (`reports/final/Final_Report.md`), not q
 
 ## Scenes
 
+The app asks for an account before anything else, and it does not print the recommendation mode;
+the mode is visible through the texts below. Tabs at the bottom: **Discover**, **Favorites**,
+**History**, **Account**.
+
 | # | Time | Screen | Action | Narration (key point) |
 |---|---|---|---|---|
 | 1 | 0:00–0:20 | Title slide or app splash | — | "Ingredient-based recipe recommendations with kNN on Food.com, personalised by your own ratings." |
-| 2 | 0:20–0:50 | Home / recommendations, signed out | Type `chi…` → pick *chicken* from autocomplete; add *garlic*, *onion*; tap **Find recipes** | Autocomplete uses the normalised ingredient vocabulary of the training data. The list is ranked by ingredient similarity and a smoothed rating; the badge says *not personalised*. |
-| 3 | 0:50–1:20 | Recipe detail | Open the first result; scroll ingredients | Matched ingredients are highlighted; minutes, steps and the estimated rating come from the API. |
-| 4 | 1:20–1:50 | Register | **Account → Register**: e-mail, password (shown masked) | Password rules, argon2id hashing on the server, JWT tokens kept in secure storage. |
-| 5 | 1:50–2:10 | Recommendations, signed in | Run query A again | Badge now *cold start*: no ratings yet, so popularity is mixed in. |
-| 6 | 2:10–2:50 | Recipe detail ×2 | Rate two recipes 5★ | Each rating and the taste-profile update are saved in one transaction. |
-| 7 | 2:50–3:20 | Recommendations | Run query A again; compare with scene 5 | Badge *personalised*; the order changes because candidates similar to the recipes rated 5★ move up. |
-| 8 | 3:20–3:40 | Recipe detail → Favourites | Tap ♥ on one recipe; open **Favourites** | Detail shows "your rating" and the favourite state; the favourites list is paged. |
-| 9 | 3:40–3:55 | History | Open **History** | The ratings given in scene 6, newest first. |
-| 10 | 3:55–4:15 | Accessibility | Switch to dark theme and the largest system font; open the list | Glass surfaces fall back to opaque ones; text scales; touch targets stay at least 44 pt. |
-| 11 | 4:15–4:45 | Account → Delete account | Confirm deletion | Deletion removes the user, ratings, favourites and profile in one transaction; signing in again fails. |
-| 12 | 4:45–5:30 | Terminal | `python -m pytest e2e -q` | The same journey, the crash-in-the-middle checks and the client–contract check run as automated tests. |
-| 13 | 5:30–6:00 | Final report | Scroll to the test-set tables and the architecture diagram | Test set evaluated once; every number has its source file next to it. |
+| 2 | 0:20–0:50 | Sign-in screen ("Sign in to get recipes for what is in your kitchen.") → **Create an account** | Enter name, e-mail, password (masked); tap **Create account** | Password rules; argon2id hashing on the server; access and refresh tokens (JWT) kept in secure storage. |
+| 3 | 0:50–1:30 | **Discover** tab (page title "Recipes", field "What do you have?") | Type `chi…` → pick *chicken* from the suggestions; add *garlic*, *onion*; leave **Preparation time** on *Any*; tap **Find recipes**. Take a screenshot of the first five results. | Suggestions come from the normalised ingredient vocabulary. Each card shows the match, a rating with an *estimated* badge when the recipe has few reviews, and *Missing N* ingredients. The line "Rate recipes you like and the list will be tailored to you." means this account has no ratings yet (cold start: popularity is mixed in). |
+| 4 | 1:30–2:00 | Recipe detail | Open the first result; scroll ingredients, preparation time, nutrition, steps | Ingredients you entered are ticked; the rest are what you are missing. |
+| 5 | 2:00–2:40 | Recipe detail ×2 | Under **Your rating** give 5★ to two recipes from the list | Each rating and the taste-profile update are saved in one transaction. |
+| 6 | 2:40–3:20 | **Discover** tab | Tap **Find recipes** again with the same ingredients; put the scene 3 screenshot next to it in the edit | The cold-start line is gone and the rated recipes carry *You rated 5*: the list is now personalised. The order changes because candidates similar to the recipes rated 5★ move up. |
+| 7 | 3:20–3:40 | Recipe detail → **Favorites** | Tap ♥ on one recipe; open **Favorites** | The detail keeps your rating and favourite state; the favourites list is paged. |
+| 8 | 3:40–3:55 | **History** | Open **History** | The two ratings of scene 5, newest first. |
+| 9 | 3:55–4:15 | Accessibility | Switch to dark theme and the largest system font; open the list | Glass surfaces fall back to opaque ones; text scales; touch targets stay at least 44 pt. |
+| 10 | 4:15–4:45 | **Account** → **Delete account** | Confirm in the "Delete account?" dialog; then try to sign in with the same e-mail and password | Deletion removes the user, ratings, favourites and profile in one transaction; the sign-in is refused. |
+| 11 | 4:45–5:30 | Browser `http://localhost:8000/docs` + terminal | `POST /recommend` without a token → `"mode": "not_personalized"`; then `python -m pytest e2e -q` | Signed-out requests get the non-personalised ranking (the app itself always signs in first). The same journey, the crash-in-the-middle checks and the client–contract check run as automated tests. |
+| 12 | 5:30–6:00 | Final report | Scroll to the test-set tables and the architecture diagram | Test set evaluated once; every number has its source file next to it. |
 
 ## Fallbacks
 
@@ -46,6 +49,6 @@ results are shown from the final report (`reports/final/Final_Report.md`), not q
   restart; do not record with a mock.
 * If the emulator cannot reach the server: `--host 0.0.0.0` and the firewall rule in
   `backend/README.md` §4.
-* If the order does not visibly change in scene 7, rate a third recipe from a different cuisine
+* If the order does not visibly change in scene 6, rate a third recipe from a different cuisine
   and rerun the query; say on screen that the change depends on how close the rated recipes are to
   the candidates.
