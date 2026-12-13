@@ -15,8 +15,12 @@ typedef TokenRefresher = Future<TokenPair> Function(String refreshToken);
 ///   with the token that is now stored, without a second refresh.
 /// * The retry goes through [retryClient], a Dio WITHOUT this interceptor, so a
 ///   second 401 cannot loop.
-/// * If the refresh fails, the tokens are deleted and [onSessionExpired] is
-///   called; the original 401 is passed on.
+/// * If the server REJECTS the refresh (e.g. the refresh token was revoked),
+///   the tokens are deleted and [onSessionExpired] is called; the original
+///   401 is passed on.
+/// * If the refresh fails for another reason (no connection, timeout, a 5xx
+///   answer), the session is kept so a short outage does not sign the user
+///   out; the original 401 is passed on and the next request tries again.
 class AuthInterceptor extends QueuedInterceptor {
   AuthInterceptor({
     required TokenStore tokens,
@@ -36,6 +40,13 @@ class AuthInterceptor extends QueuedInterceptor {
   final void Function()? onSessionExpired;
 
   static String _bearer(String token) => 'Bearer $token';
+
+  /// No answer at all, a server error or throttling: says nothing about
+  /// whether the refresh token is still valid.
+  static bool _isTransient(DioException failure) {
+    final status = failure.response?.statusCode;
+    return status == null || status >= 500 || status == 429;
+  }
 
   @override
   Future<void> onRequest(
@@ -79,9 +90,16 @@ class AuthInterceptor extends QueuedInterceptor {
       try {
         current = await _refresh(stored.refreshToken);
         await _tokens.write(current);
+      } on DioException catch (failure) {
+        if (!_isTransient(failure)) {
+          await _tokens.clear();
+          onSessionExpired?.call();
+        }
+        handler.next(err);
+        return;
       } on Object {
-        await _tokens.clear();
-        onSessionExpired?.call();
+        // Not an answer of the server (e.g. the token store failed): the
+        // session is not proven invalid, so keep it.
         handler.next(err);
         return;
       }

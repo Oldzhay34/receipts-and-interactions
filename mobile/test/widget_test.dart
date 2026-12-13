@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('What do you have?'), findsOneWidget);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
     expect(find.text('ada@example.com'), findsOneWidget);
     await tester.tap(find.text('Sign out'));
@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('delete account asks first, then signs out', (tester) async {
     final repository = await _pumpApp(tester, signedIn: true);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Delete account'));

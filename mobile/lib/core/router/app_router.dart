@@ -7,6 +7,8 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const register = '/register';
   static const home = '/home';
+  static const favorites = '/favorites';
+  static const history = '/history';
   static const profile = '/profile';
 
   /// Reachable without a session.

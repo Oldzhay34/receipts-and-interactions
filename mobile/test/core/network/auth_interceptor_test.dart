@@ -120,4 +120,36 @@ void main() {
     expect(h.adapter.to('/me'), hasLength(2));
     expect(h.adapter.to('/auth/refresh'), hasLength(1));
   });
+
+  test('a refresh that cannot reach the server keeps the session', () async {
+    final h = _Harness(
+      (r) {
+        if (r.path == '/auth/refresh') {
+          throw DioException(
+            requestOptions: r,
+            type: DioExceptionType.connectionError,
+          );
+        }
+        return FakeResponse(401, errorJson('expired'));
+      },
+      stored: _old,
+    );
+    await expectLater(h.dio.get<Object?>('/me'), throwsA(isA<DioException>()));
+
+    expect(await h.tokens.read(), _old);
+    expect(h.expired, 0);
+  });
+
+  test('a refresh that gets a 5xx answer keeps the session', () async {
+    final h = _Harness(
+      (r) => r.path == '/auth/refresh'
+          ? FakeResponse(503, errorJson('busy'))
+          : FakeResponse(401, errorJson('expired')),
+      stored: _old,
+    );
+    await expectLater(h.dio.get<Object?>('/me'), throwsA(isA<DioException>()));
+
+    expect(await h.tokens.read(), _old);
+    expect(h.expired, 0);
+  });
 }
