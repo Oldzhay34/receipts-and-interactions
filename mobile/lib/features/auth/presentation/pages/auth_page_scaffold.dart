@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/brand/whatsin_logo.dart';
 import '../../../../core/widgets/glass/glass.dart';
 
 /// Shared layout of the sign-in pages: gradient background, safe area,
-/// scrollable (Dynamic Type at large sizes) and a centred glass card of
-/// limited width.
+/// scrollable (Dynamic Type at large sizes), the WhatsIn logo and a centred
+/// glass card of limited width.
 class AuthPageScaffold extends StatelessWidget {
   const AuthPageScaffold({
     super.key,
@@ -34,25 +35,32 @@ class AuthPageScaffold extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
-                  child: GlassCard(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: theme.textTheme.headlineMedium,
-                          ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const WhatsInLogo(),
+                      const SizedBox(height: 28),
+                      GlassCard(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                title,
+                                style: theme.textTheme.headlineMedium,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(subtitle, style: theme.textTheme.bodyMedium),
+                            const SizedBox(height: 24),
+                            ...children,
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(subtitle, style: theme.textTheme.bodyMedium),
-                        const SizedBox(height: 24),
-                        ...children,
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

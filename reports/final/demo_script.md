@@ -40,7 +40,7 @@ the mode is visible through the texts below. Tabs at the bottom: **Discover**, *
 | 8 | 3:40–3:55 | **History** | Open **History** | The two ratings of scene 5, newest first. |
 | 9 | 3:55–4:15 | Accessibility | Switch to dark theme and the largest system font; open the list | Glass surfaces fall back to opaque ones; text scales; touch targets stay at least 44 pt. |
 | 10 | 4:15–4:45 | **Account** → **Delete account** | Confirm in the "Delete account?" dialog; then try to sign in with the same e-mail and password | Deletion removes the user, ratings, favourites and profile in one transaction; the sign-in is refused. |
-| 11 | 4:45–5:30 | Browser `http://localhost:8000/docs` + terminal | `POST /recommend` without a token → `"mode": "not_personalized"`; then `python -m pytest e2e -q` | Signed-out requests get the non-personalised ranking (the app itself always signs in first). The same journey, the crash-in-the-middle checks and the client–contract check run as automated tests. |
+| 11 | 4:45–5:30 | Browser `http://localhost:8000/docs` + terminal | `POST /recommend` without a token → `401 Unauthorized`; then `python -m pytest e2e -q` | Like the app, the API serves recommendations only to signed-in users. The same journey, the crash-in-the-middle checks and the client–contract check run as automated tests. |
 | 12 | 5:30–6:00 | Final report | Scroll to the test-set tables and the architecture diagram | Test set evaluated once; every number has its source file next to it. |
 
 ## Fallbacks

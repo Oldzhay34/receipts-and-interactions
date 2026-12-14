@@ -538,7 +538,7 @@
       "RecommendResponse": {
         "properties": {
           "mode": {
-            "description": "not_personalized (no token), personalized (user has a taste profile) or cold_start (signed in, no high rating yet: popularity is mixed in).",
+            "description": "personalized (user has a taste profile) or cold_start (no high rating yet: popularity is mixed in). POST /recommend requires a token since 0.4.0, so not_personalized is no longer returned; the value is kept for older clients.",
             "enum": [
               "not_personalized",
               "personalized",
@@ -855,7 +855,7 @@
   },
   "info": {
     "title": "Food.com Recipe Recommender API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1706,7 +1706,7 @@
     },
     "/recommend": {
       "post": {
-        "description": "Recipes for the given ingredients. With a bearer token the results are personalised\n(taste profile) or, for a user without high ratings yet, mixed with popularity.",
+        "description": "Recipes for the given ingredients, for a signed-in user (the app requires an account).\nPersonalised by the taste profile, or mixed with popularity for a user without high\nratings yet (cold start).",
         "operationId": "recommend_recommend_post",
         "requestBody": {
           "content": {
@@ -1737,7 +1737,7 @@
                 }
               }
             },
-            "description": "A token was sent but is invalid"
+            "description": "Missing or invalid token"
           },
           "422": {
             "content": {

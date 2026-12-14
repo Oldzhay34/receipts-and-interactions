@@ -71,12 +71,10 @@ class Journey:
         self.log.append(f"suggest {prefix!r}")
         return body["suggestions"]
 
-    def recommend(self, ingredients: list[str], k: int = 10, signed_in: bool = True) -> dict:
+    def recommend(self, ingredients: list[str], k: int = 10) -> dict:
         body = _ok(
             self.client.post(
-                "/recommend",
-                json={"ingredients": ingredients, "k": k},
-                headers=self.headers if signed_in else {},
+                "/recommend", json={"ingredients": ingredients, "k": k}, headers=self.headers
             ),
             200,
         )

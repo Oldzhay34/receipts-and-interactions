@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -43,21 +44,35 @@ def test_rated_recipes_stay_and_carry_the_users_rating(reco_client: TestClient) 
     assert items[101]["user_rating"] == 5  # rated recipes are not removed
     assert items[103]["user_rating"] == 2
     assert all(i["user_rating"] is None for rid, i in items.items() if rid not in (101, 103))
-    anon = _recommend(reco_client, **query).json()["recommendations"]
-    assert all(i["user_rating"] is None for i in anon)  # never another user's rating
+    other = bearer(register(reco_client, "bob@example.com")["tokens"]["access_token"])
+    theirs = _recommend(reco_client, other, **query).json()["recommendations"]
+    assert all(i["user_rating"] is None for i in theirs)  # never another user's rating
 
 
-def _recommend(client: TestClient, headers: dict | None = None, **body: Any) -> Any:
+_NEW_USER = "new-user"
+_user_numbers = itertools.count(1)
+
+
+def _recommend(client: TestClient, headers: dict | str | None = _NEW_USER, **body: Any) -> Any:
+    """POST /recommend, by default as a newly registered user; headers=None sends no token."""
+    if headers == _NEW_USER:
+        email = f"user{next(_user_numbers)}@example.com"
+        headers = bearer(register(client, email)["tokens"]["access_token"])
     payload = {"ingredients": ["chicken", "garlic"], "k": 3} | body
     return client.post("/recommend", json=payload, headers=headers or {})
 
 
-def test_anonymous_recommendation_contract(reco_client: TestClient) -> None:
+def test_recommend_requires_a_token(reco_client: TestClient) -> None:
+    r = _recommend(reco_client, None)
+    assert r.status_code == 401, r.text
+
+
+def test_recommendation_contract(reco_client: TestClient) -> None:
     r = _recommend(reco_client, ingredients=["Chicken", "garlic", "unobtainium"], k=3)
     assert r.status_code == 200, r.text
     body = r.json()
     assert set(body) == {"recommendations", "unknown_ingredients", "mode"}
-    assert body["mode"] == "not_personalized"
+    assert body["mode"] == "cold_start"
     assert body["unknown_ingredients"] == ["unobtainium"]
     recs = body["recommendations"]
     assert 1 <= len(recs) <= 3

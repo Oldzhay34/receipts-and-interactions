@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:food_recsys/app/app.dart';
 import 'package:food_recsys/core/providers.dart';
 import 'package:food_recsys/core/storage/token_store.dart';
+import 'package:food_recsys/core/widgets/brand/whatsin_logo.dart';
 import 'package:food_recsys/features/auth/auth_providers.dart';
 import 'package:food_recsys/features/auth/presentation/pages/login_page.dart';
 
@@ -36,6 +37,8 @@ void main() {
     await _pumpApp(tester);
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(WhatsInLogo), findsOneWidget);
+    expect(find.bySemanticsLabel('WhatsIn'), findsOneWidget);
   });
 
   testWidgets('stored session: the guard opens the home tab', (tester) async {

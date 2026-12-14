@@ -57,8 +57,9 @@ class RecommendResponse(BaseModel):
         description="Query ingredients the model does not know (ignored)."
     )
     mode: Mode = Field(
-        description="not_personalized (no token), personalized (user has a taste profile) or "
-        "cold_start (signed in, no high rating yet: popularity is mixed in)."
+        description="personalized (user has a taste profile) or cold_start (no high rating "
+        "yet: popularity is mixed in). POST /recommend requires a token since 0.4.0, so "
+        "not_personalized is no longer returned; the value is kept for older clients."
     )
 
 

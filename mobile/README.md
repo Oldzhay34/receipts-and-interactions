@@ -1,4 +1,4 @@
-# Food Recsys — mobile (Flutter)
+# WhatsIn — mobile (Flutter)
 
 Feature-first, layered client of the recommender API (`api/openapi.json`).
 

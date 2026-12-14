@@ -57,9 +57,9 @@ def full_journey(
     suggestions = user.suggest(suggest_prefix)
     assert suggestions, "autocomplete returned nothing"
 
-    anonymous = user.recommend(query, k=8, signed_in=False)
+    without_token = client.post("/recommend", json={"ingredients": query, "k": 8})
+    assert without_token.status_code == 401  # the app requires an account
     before = user.recommend(query, k=8)
-    assert anonymous["mode"] == "not_personalized"
     assert before["mode"] == "cold_start"  # signed in, no rating yet
     assert before["recommendations"], "no recommendation for the query"
 
@@ -135,8 +135,10 @@ def test_full_journey_on_real_artefacts(
     """Same story against a real ``personalization`` model (E2E_DATA_ROOT)."""
     client = make_client(artifact_provider)
     query = ["chicken", "garlic", "onion"]
-    first = client.post("/recommend", json={"ingredients": query, "k": 10}).json()
-    picks = tuple(i["recipe_id"] for i in first["recommendations"][-2:])
+    scout = Journey(client, "scout@example.com")  # picks two recipes the query surely returns
+    scout.register()
+    scout.login()
+    picks = tuple(i["recipe_id"] for i in scout.recommend(query)["recommendations"][-2:])
     if len(picks) < 2:
         pytest.skip("the model returned fewer than two recommendations for the query")
     full_journey(client, session_factory, query, picks, "chick")

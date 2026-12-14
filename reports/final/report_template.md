@@ -235,7 +235,7 @@ user in any table while another user's data is untouched (`e2e/test_user_journey
 ## 8. Integration and testing
 
 * **End to end** (`e2e/test_user_journey.py`): register → sign in → ingredient autocomplete →
-  recommendations (anonymous: not personalised; signed in without ratings: cold start) → two
+  recommendations (without a token: refused with 401; signed in without ratings: cold start) → two
   5-star ratings → recommendations become personalised and their scores change → favourite →
   recipe detail shows the user's rating and favourite flag → history and favourites lists →
   account deletion → all of the user's rows are gone, old tokens and the password are rejected,

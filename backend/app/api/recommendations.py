@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from app.api.deps import OptionalUser, RecommendationServiceDep
+from app.api.deps import CurrentUser, OptionalUser, RecommendationServiceDep
 from app.schemas.auth import ErrorResponse
 from app.schemas.recommendations import (
     INGREDIENT_MAX_LENGTH,
@@ -27,18 +27,17 @@ _UNAVAILABLE = {503: {"model": ErrorResponse, "description": "Recommender not lo
 @router.post(
     "/recommend",
     responses={
-        401: {"model": ErrorResponse, "description": "A token was sent but is invalid"},
+        401: {"model": ErrorResponse, "description": "Missing or invalid token"},
         **_UNAVAILABLE,
     },
 )
 def recommend(
-    body: RecommendRequest, user: OptionalUser, service: RecommendationServiceDep
+    body: RecommendRequest, user: CurrentUser, service: RecommendationServiceDep
 ) -> RecommendResponse:
-    """Recipes for the given ingredients. With a bearer token the results are personalised
-    (taste profile) or, for a user without high ratings yet, mixed with popularity."""
-    outcome = service.recommend(
-        body.cleaned_ingredients(), body.k, body.minutes_bin, None if user is None else user.id
-    )
+    """Recipes for the given ingredients, for a signed-in user (the app requires an account).
+    Personalised by the taste profile, or mixed with popularity for a user without high
+    ratings yet (cold start)."""
+    outcome = service.recommend(body.cleaned_ingredients(), body.k, body.minutes_bin, user.id)
     return RecommendResponse(
         recommendations=[
             RecommendationItem(
