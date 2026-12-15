@@ -6,7 +6,7 @@ ratings. Data: `RAW_recipes.csv` and `RAW_interactions.csv` from the Food.com da
 
 | Part | Folder | What it is |
 |---|---|---|
-| Pipeline | `src/recsys/`, `notebooks/`, `config/config.yaml` | Loading, cleaning, features, splits, kNN models, personalisation; every stage writes a versioned artefact (`outputs/<stage>/vN/` + manifest) |
+| Pipeline | `src/recsys/`, `notebooks/`, `config/config.yaml` | Loading, cleaning, features, splits, kNN and decision-tree models, personalisation; every stage writes a versioned artefact (`outputs/<stage>/vN/` + manifest) |
 | Backend | `backend/` | FastAPI service that serves the selected model; contract in `api/openapi.json` |
 | Mobile | `mobile/` | Flutter client (Riverpod, go_router, Dio) |
 | Integration tests | `e2e/` | User journey, transaction (crash-in-the-middle) tests, client–contract check, report token check |
@@ -27,7 +27,8 @@ Colab; `data/sample` for a small local run). Raw CSVs go to `DATA_ROOT/raw/`.
 ## Running the pipeline
 
 Run the notebooks in order in Colab (`00_setup` first, it mounts Drive and sets `DATA_ROOT`):
-`01`–`10` (Phase 1 analysis and preprocessing), `20_modeling` (grid, selection, one test run),
+`01`–`10` (Phase 1 analysis and preprocessing), `20_modeling` (kNN grid, selection, one test run),
+`21_decision_tree` (decision-tree grid, selection, one test run; the second model family),
 `30_personalization` (served model, then one test run). Notebooks only call `src/recsys`; the
 test set is evaluated once per stage and a lock refuses a second run.
 
