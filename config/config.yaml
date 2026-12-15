@@ -35,6 +35,7 @@ stages:
   - pipeline          # 1.9
   - knn_prototype     # 1.10
   - modeling          # P2
+  - modeling_tree     # P2b
   - personalization   # P3
 
 load:
@@ -298,6 +299,17 @@ modeling:
   reference: {distance: jaccard, imbalance: none}          # 1.10 prototype configuration
   distance_eps: 1.0e-6
   batch_size: 256
+
+# Decision trees: second model family for the same rating tasks (P2b). Same split and features
+# as the kNN search (binary ingredients + the numeric features of the combined distance); every
+# configuration is fitted on TRAIN and scored on VALIDATION; the test set is scored once.
+modeling_tree:
+  numeric_features: [n_steps, n_ingredients, calories, minutes]
+  max_depth: [3, 5, 8, 10, 12, 15, 20, 30, null]     # null = grow until the leaves are pure
+  min_samples_leaf: [1, 10, 50, 200]
+  class_weight: [none, balanced]                        # classifier only
+  criterion: gini
+  regression_criterion: squared_error
 
 # Default configuration of KNNRecipeRecommender (P2 item 6). Filled from the P2 selection
 # (outputs/modeling, object `recommender_config`) after the full-data run; until then the 1.10
