@@ -1,4 +1,4 @@
-# Food.com ingredient-based recipe recommender (kNN)
+# WhatsIn — Food.com ingredient-based recipe recommender (kNN and decision trees)
 
 CME 4403 term project. A user enters the ingredients they have; the system recommends recipes
 that use them, estimates each recipe's rating, and personalises the ranking with the user's own
@@ -11,6 +11,24 @@ ratings. Data: `RAW_recipes.csv` and `RAW_interactions.csv` from the Food.com da
 | Mobile | `mobile/` | Flutter client (Riverpod, go_router, Dio) |
 | Integration tests | `e2e/` | User journey, transaction (crash-in-the-middle) tests, client–contract check, report token check |
 | Reports | `reports/` | Phase 1 report (`reports/sections/`, `reports/build_report.py`); final report, demo script and presentation outline (`reports/final/`) |
+
+## Submission contents
+
+* `WhatsIn_IEEE_Final_Report.docx` — the final project report (IEEE conference template). It is
+  in the top folder of the submitted archive; it is not tracked in the repository.
+* Everything else is this repository: the pipeline (`src/recsys/`, `notebooks/`,
+  `config/config.yaml`), the backend, the Flutter client, the tests and `requirements.txt`.
+* Not included because of their size: the raw CSV files (see *Dataset*) and the pipeline outputs
+  (`outputs/<stage>/vN/`). The outputs are re-created by running the notebooks;
+  `data/sample/` holds a small sample so that the tests run without them.
+
+## Dataset
+
+Food.com Recipes and Interactions (Majumder et al., EMNLP-IJCNLP 2019), from Kaggle:
+<https://www.kaggle.com/datasets/shuyangli94/food-com-recipes-and-user-interactions>.
+Only the two raw files are used: download `RAW_recipes.csv` and `RAW_interactions.csv` and put them
+in `DATA_ROOT/raw/`. The pre-processed files of the same dataset (`PP_*.csv`, `interactions_*.csv`)
+are not used.
 
 ## Setup
 
